@@ -7,6 +7,8 @@ paths:
 
 # Frontend (Rails)
 
+Antes do commit: skill `design-ui-impecavel` (regra zero: os tokens do projeto mandam).
+
 - Hotwire primeiro (Turbo + Stimulus). JavaScript próprio só quando o Hotwire não chega.
 - Um controller Stimulus por comportamento, nome pelo que faz.
 - Partials e ViewComponents para repetição. Sem lógica de negócio na view.

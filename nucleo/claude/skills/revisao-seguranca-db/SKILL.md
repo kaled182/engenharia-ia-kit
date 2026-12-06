@@ -1,6 +1,6 @@
 ---
 name: revisao-seguranca-db
-description: Revisar a segurança de uma mudança no banco de dados. Use ao escrever ou revisar migração, SQL cru, política RLS, índice, constraint, backfill, alteração de tabela grande, ou qualquer código que leia ou grave dados pessoais. Palavras: migração, migration, SQL, RLS, índice, lock, backfill, rollback, PII, LGPD, dados pessoais.
+description: Revisar a segurança de uma mudança no banco de dados. Use ao escrever ou revisar migração, SQL cru, política RLS, índice, constraint, backfill, alteração de tabela grande, ao mudar autenticação, permissão ou endpoint de API, ou qualquer código que leia ou grave dados pessoais. Palavras: migração, migration, SQL, RLS, índice, lock, backfill, rollback, PII, LGPD, dados pessoais, autenticação, permissão, endpoint, IDOR.
 ---
 
 # Revisão de segurança do banco
@@ -32,6 +32,13 @@ Rode esta lista antes do commit. Cada "não" vira correção ou item na fila.
 - [ ] Endpoint público em tabela com RLS usa função com privilégio controlado.
 - [ ] Teste prova que o banco recusa a escrita cruzada entre tenants.
 
+## Autenticação e API
+
+- [ ] Toda rota nova exige autenticação, salvo decisão escrita de ser pública.
+- [ ] Busca por id filtra pelo dono ou pelo tenant (sem IDOR).
+- [ ] Permissão checada no servidor, não só escondida na tela.
+- [ ] Entrada validada por schema na fronteira; erro sem detalhe interno.
+
 ## Consultas
 
 - [ ] Sem SQL montado por concatenação de texto do usuário. Use parâmetros.
@@ -47,6 +54,19 @@ Rode esta lista antes do commit. Cada "não" vira correção ou item na fila.
 - [ ] Log e auditoria não imprimem dado pessoal.
 - [ ] Teste usa dados fictícios.
 
+## Achados: prova, verificação e severidade
+
+1. **Rastro completo:** cada achado cita a fonte (entrada), cada passo (arquivo:linha) e o
+   sumidouro (query, migração, log). Sem rastro, é hipótese.
+2. **Vulnerabilidade ou reforço:** vulnerabilidade tem caminho explorável demonstrado.
+   Falta de defesa em profundidade sem caminho explorável é **reforço**.
+3. **Quem verifica não é quem achou:** peça a um agente separado para refutar cada
+   vulnerabilidade, só com o rastro.
+4. **Severidade = probabilidade × impacto** (alta, média, baixa em cada eixo).
+
 ## Saída
 
-Liste os achados: arquivo, linha, risco (alto, médio, baixo), correção proposta.
+| Tipo | Arquivo:linha | Rastro | Probabilidade × impacto | Correção |
+|---|---|---|---|---|
+
+Vulnerabilidade confirmada vira correção agora ou item na fila. Reforço vira item.

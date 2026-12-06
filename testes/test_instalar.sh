@@ -10,7 +10,10 @@ trap 'rm -rf "$T"' EXIT
 export GIT_AUTHOR_NAME=teste GIT_AUTHOR_EMAIL=teste@exemplo.invalid
 export GIT_COMMITTER_NAME=teste GIT_COMMITTER_EMAIL=teste@exemplo.invalid
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
-unset IA_KIT_DIR IA_KIT_REPO IA_KIT_REF BASE DRY
+unset IA_KIT_DIR IA_KIT_REPO IA_KIT_REF BASE DRY MES CLAUDE_PROJECT_DIR
+export PYTHONDONTWRITEBYTECODE=1
+VERSAO="$(tr -d '[:space:]' < "$KIT/VERSION")"
+MARCA_HOOK=".claude/hooks/ia-kit/gatilho_skills.py"
 
 PASSOU=0 FALHOU=0
 ok() { PASSOU=$((PASSOU + 1)); }
@@ -43,7 +46,13 @@ testar_novo() { # stack
            .claude/rules/testes.md scripts/ia-kit/checar_commit.sh scripts/ia-kit/testar_alterados.sh \
            scripts/ia-kit/dominios_alterados.py scripts/ia-kit/test_dominios_alterados.py \
            .claude/skills/planejar-evolucao/SKILL.md .claude/skills/revisao-seguranca-db/SKILL.md \
-           .claude/skills/portao-deploy/SKILL.md .claude/skills/arquivar-docs/SKILL.md; do
+           .claude/skills/portao-deploy/SKILL.md .claude/skills/arquivar-docs/SKILL.md \
+           .claude/skills/design-ui-impecavel/SKILL.md .claude/skills/design-ui-impecavel/references/checklist.md \
+           .claude/skills/auditoria-seguranca-mensal/SKILL.md \
+           .claude/skills/auditoria-seguranca-mensal/references/relatorio.md \
+           .claude/skills/tdd-e-engenharia/SKILL.md \
+           .claude/hooks/ia-kit/gatilho_skills.py .claude/hooks/ia-kit/gatilhos.json .claude/settings.json \
+           scripts/ia-kit/auditoria_seguranca.py scripts/ia-kit/buscar_segredos.py scripts/ia-kit/uso_skills.py; do
     checar "[$s] falta $f" test -f "$d/$f"
   done
   checar "[$s] checar_commit.sh não é executável" test -x "$d/scripts/ia-kit/checar_commit.sh"
@@ -55,7 +64,20 @@ testar_novo() { # stack
   checar "[$s] branch não renderizada no conf" contem "$d/.ia-kit.conf" 'BRANCH_INTEGRACAO="develop"'
   checar "[$s] índice de rules vazio" contem "$d/CLAUDE.md" '`testes.md`'
   checar "[$s] CLAUDE.md > 60 linhas" test "$(wc -l < "$d/CLAUDE.md")" -le 60
-  checar "[$s] AGENTS.md > 100 linhas" test "$(wc -l < "$d/AGENTS.md")" -le 100
+  checar "[$s] AGENTS.md > 110 linhas" test "$(wc -l < "$d/AGENTS.md")" -le 110
+  checar "[$s] versão $VERSAO não gravada" contem "$d/.ia-kit-versao" "versao=$VERSAO"
+  checar "[$s] hook não é executável" test -x "$d/$MARCA_HOOK"
+  checar "[$s] hook não registrado no settings.json" contem "$d/.claude/settings.json" "$MARCA_HOOK"
+  checar "[$s] mapa de gatilhos não é o da stack" cmp -s "$d/.claude/hooks/ia-kit/gatilhos.json" "$KIT/stacks/$s/gatilhos.json"
+  checar "[$s] .gitignore sem o log dos gatilhos" contem "$d/.gitignore" ".claude/ia-kit-gatilhos.log"
+  checar "[$s] AGENTS.md sem a tabela de skills" contem "$d/AGENTS.md" "Siga o lembrete \`GATILHO:\`"
+  checar "[$s] make uso-skills falhou" make -s -C "$d" uso-skills > "$T/mk.log" 2>&1
+  checar "[$s] make uso-skills sem nunca lembradas" contem "$T/mk.log" "Nunca lembradas:"
+  antes="$(foto "$d")"
+  checar "[$s] make auditoria-seguranca DRY=1 falhou" make -s -C "$d" auditoria-seguranca DRY=1 MES=2026-02 > "$T/mk.log" 2>&1
+  checar "[$s] DRY=1 sem plano" contem "$T/mk.log" "docs/auditorias/2026-02-seguranca.md (criar)"
+  checar "[$s] DRY=1 sem aviso" contem "$T/mk.log" "nada foi escrito"
+  checar "[$s] DRY=1 escreveu arquivos" iguais "$d" "$antes"
   checar "[$s] Makefile sem include" contem "$d/Makefile" "include ia-kit.mk"
   checar "[$s] .gitignore sem .ia-kit-backup/" contem "$d/.gitignore" ".ia-kit-backup/"
   checar "[$s] versão não gravada" contem "$d/.ia-kit-versao" "stack=$s"
@@ -107,6 +129,9 @@ testar_existente() {
   checar "[$s] .claude/rules/ continua ignorado" sh -c "! git -C '$d' check-ignore -q .claude/rules/testes.md"
   checar "[$s] .claude/skills/ continua ignorado" sh -c "! git -C '$d' check-ignore -q .claude/skills/portao-deploy/SKILL.md"
   checar "[$s] settings.local.json deixou de ser ignorado" git -C "$d" check-ignore -q .claude/settings.local.json
+  checar "[$s] .claude/settings.json continua ignorado" sh -c "! git -C '$d' check-ignore -q .claude/settings.json"
+  checar "[$s] .claude/hooks/ continua ignorado" sh -c "! git -C '$d' check-ignore -q $MARCA_HOOK"
+  checar "[$s] log dos gatilhos não é ignorado" git -C "$d" check-ignore -q .claude/ia-kit-gatilhos.log
   checar "[$s] make build quebrou" make -s -C "$d" build > "$T/mk.log" 2>&1
   checar "[$s] make -n check-commit quebrou" make -s -n -C "$d" check-commit > "$T/mk.log" 2>&1
 
@@ -183,6 +208,86 @@ testar_guarda() {
   checar "[generico] .ia-kit.conf ficou" test ! -e "$d/.ia-kit.conf"
 }
 
+testar_hooks() { # settings.json existente com outros hooks; idempotência; --sem-hooks; desinstalar
+  local d="$T/hooks" original antes n
+  echo "• [fastapi-vue] hooks: settings.json existente, idempotência, mudança do usuário, --sem-hooks"
+  repo "$d"; mkdir -p "$d/.claude"
+  printf '{\n    "permissions": {"allow": ["Bash(ls)"]},\n    "hooks": {"PostToolUse": [{"matcher": "Write", "hooks": [{"type": "command", "command": "meu-hook.sh"}]}]}\n}\n' > "$d/.claude/settings.json"
+  commit_tudo "$d"
+  original="$(foto "$d")"
+  inst "$d" --stack fastapi-vue
+  checar "[hooks] perdeu o hook do usuário" contem "$d/.claude/settings.json" "meu-hook.sh"
+  checar "[hooks] perdeu as permissões" contem "$d/.claude/settings.json" "Bash(ls)"
+  n="$(grep -c "$MARCA_HOOK" "$d/.claude/settings.json")"
+  checar "[hooks] esperava 2 entradas do kit, achou $n" test "$n" = 2
+  checar "[hooks] settings.json original sem backup" \
+    sh -c "grep -q meu-hook.sh \"\$(ls -d '$d'/.ia-kit-backup/*/)arquivos/.claude/settings.json\""
+  antes="$(foto "$d")"
+  inst "$d" --stack fastapi-vue
+  checar "[hooks] 2.ª corrida mudou arquivos" iguais "$d" "$antes"
+  n="$(grep -c "$MARCA_HOOK" "$d/.claude/settings.json")"
+  checar "[hooks] 2.ª corrida duplicou entradas ($n)" test "$n" = 2
+  checar "[hooks] o hook não roda no projeto instalado" sh -c "echo '{\"hook_event_name\":\"PostToolUse\",\"tool_name\":\"Edit\",\"tool_input\":{\"file_path\":\"frontend/src/A.vue\"}}' | CLAUDE_PROJECT_DIR='$d' python3 '$d/$MARCA_HOOK' | grep -q 'GATILHO: design-ui-impecavel'"
+  rm -f "$d/.claude/ia-kit-gatilhos.log"
+  inst "$d" --desinstalar
+  checar "[hooks] --desinstalar não restaurou o settings.json byte a byte" iguais "$d" "$original"
+
+  inst "$d" --stack fastapi-vue
+  python3 - "$d/.claude/settings.json" <<'PY'
+import json, sys
+p = sys.argv[1]; d = json.load(open(p))
+d["env"] = {"MINHA": "1"}
+open(p, "w").write(json.dumps(d, indent=2) + "\n")
+PY
+  inst "$d" --desinstalar
+  checar "[hooks] --desinstalar perdeu a mudança do usuário" contem "$d/.claude/settings.json" '"MINHA"'
+  checar "[hooks] --desinstalar deixou entradas do kit" nao_contem "$d/.claude/settings.json" "$MARCA_HOOK"
+  checar "[hooks] --desinstalar perdeu o hook do usuário" contem "$d/.claude/settings.json" "meu-hook.sh"
+
+  local e="$T/sem-hooks"
+  inst "$e" --stack generico --init --sem-hooks
+  checar "[--sem-hooks] criou settings.json" test ! -e "$e/.claude/settings.json"
+  checar "[--sem-hooks] copiou o hook" test ! -e "$e/.claude/hooks"
+  checar "[--sem-hooks] skills não instaladas" test -f "$e/.claude/skills/tdd-e-engenharia/SKILL.md"
+
+  local f="$T/novo-hooks"
+  inst "$f" --stack rails --init
+  inst "$f" --desinstalar
+  checar "[hooks] --desinstalar deixou settings.json criado pelo kit" test ! -e "$f/.claude"
+
+  local g="$T/json-ruim"
+  repo "$g"; mkdir -p "$g/.claude"; printf '{ quebrado\n' > "$g/.claude/settings.json"
+  inst "$g" --stack generico
+  checar "[hooks] JSON inválido foi alterado" contem "$g/.claude/settings.json" "{ quebrado"
+  checar "[hooks] JSON inválido sem aviso" contem "$T/saida.log" "não é JSON válido"
+}
+
+testar_auditoria() { # corrida real sem rede: ferramentas ausentes → pulado
+  local d="$T/auditoria" valor
+  echo "• [fastapi-vue] make auditoria-seguranca real e make uso-skills com log"
+  repo "$d"; mkdir -p "$d/backend"
+  valor="AKIA""ABCDEFGHIJKLMNOP"
+  printf 'chave = "%s"\n' "$valor" > "$d/backend/config.py"
+  inst "$d" --stack fastapi-vue
+  conf "$d" AUDIT_CMDS "backend:ferramenta-inexistente-xyz audit;frontend:npm audit --omit=dev"
+  PATH="$(printf '%s' "$PATH" | tr ':' '\n' | grep -v gitleaks | paste -sd: -)" \
+    make -s -C "$d" auditoria-seguranca MES=2026-03 > "$T/mk.log" 2>&1 || true
+  local rel="$d/docs/auditorias/2026-03-seguranca.md"
+  checar "[auditoria] relatório não criado" test -f "$rel"
+  checar "[auditoria] sem nota de ferramenta pulada" contem "$rel" "pulado: ferramenta-inexistente-xyz não instalado"
+  checar "[auditoria] sem nota de pasta ausente" contem "$rel" "pulado: a pasta frontend não existe"
+  if ! command -v gitleaks >/dev/null 2>&1; then
+    checar "[auditoria] busca de segredos não achou a chave falsa" contem "$rel" "backend/config.py:1: chave de acesso AWS"
+  fi
+  checar "[auditoria] relatório imprimiu o segredo" nao_contem "$rel" "$valor"
+  checar "[auditoria] saída imprimiu o segredo" nao_contem "$T/mk.log" "$valor"
+  checar "[auditoria] relatório sem as seções da skill" contem "$rel" "## Cobertura por classe"
+  printf '2026-12-01T10:00:00\tdesign-ui-impecavel\ta.vue\n2026-12-01T11:00:00\tdesign-ui-impecavel\tb.vue\n' > "$d/.claude/ia-kit-gatilhos.log"
+  make -s -C "$d" uso-skills > "$T/mk.log" 2>&1 || true
+  checar "[uso-skills] não contou o log" grep -Eq '^ +2 +design-ui-impecavel$' "$T/mk.log"
+  checar "[uso-skills] não listou as nunca lembradas" contem "$T/mk.log" "portao-deploy"
+}
+
 testar_curl() {
   local k="$T/kit-remoto" d="$T/curl-destino"
   echo "• [generico] modo curl | bash (clone do kit)"
@@ -211,6 +316,8 @@ testar_mapa rails app/models/user.rb spec/models/user_spec.rb
 testar_tipos fastapi-vue
 testar_tipos django-vue
 testar_guarda
+testar_hooks
+testar_auditoria
 testar_curl
 testar_erros
 

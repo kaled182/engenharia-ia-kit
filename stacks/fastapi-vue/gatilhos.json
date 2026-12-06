@@ -1,0 +1,85 @@
+{
+  "descricao": "Mapa dos gatilhos do Kit de Engenharia IA: glob do arquivo editado -> skills a lembrar. Lido por .claude/hooks/ia-kit/gatilho_skills.py. Globs relativos à raiz; ** casa zero ou mais pastas. apenas_novo: só casa arquivo ainda fora do git. branch: lembra quando a branch casa o padrão e não tem commits. Ajuste os caminhos ao projeto; o instalador substitui este arquivo com backup.",
+  "entradas": [
+    {
+      "id": "ui",
+      "globs": [
+        "frontend/src/**/*.vue",
+        "frontend/src/**/*.css",
+        "frontend/src/**/*.scss",
+        "frontend/tailwind.config.*",
+        "DESIGN.md"
+      ],
+      "skills": [
+        "design-ui-impecavel"
+      ],
+      "motivo": "tocou tela, componente ou estilo"
+    },
+    {
+      "id": "seguranca",
+      "globs": [
+        "backend/app/**/auth*.py",
+        "backend/app/**/auth/**",
+        "backend/app/**/security*.py",
+        "backend/app/**/permiss*.py",
+        "backend/app/**/router*.py",
+        "backend/app/**/routers/**",
+        "backend/app/**/api/**",
+        "backend/app/**/dependencies.py",
+        "backend/app/**/models.py",
+        "backend/app/**/models/**",
+        "backend/alembic/**",
+        "**/*.sql"
+      ],
+      "skills": [
+        "revisao-seguranca-db"
+      ],
+      "motivo": "tocou autenticação, API, modelo, migração ou SQL"
+    },
+    {
+      "id": "testes",
+      "globs": [
+        "backend/tests/**/test_*.py",
+        "frontend/**/*.spec.ts",
+        "frontend/**/__tests__/**"
+      ],
+      "skills": [
+        "tdd-e-engenharia"
+      ],
+      "motivo": "tocou um teste"
+    },
+    {
+      "id": "codigo-novo",
+      "globs": [
+        "backend/app/**/*.py",
+        "frontend/src/**/*.vue",
+        "frontend/src/**/*.ts"
+      ],
+      "apenas_novo": true,
+      "skills": [
+        "tdd-e-engenharia"
+      ],
+      "motivo": "criou um arquivo novo no código da aplicação"
+    },
+    {
+      "id": "plano",
+      "globs": [
+        "docs/specs/**",
+        "docs/planos/**",
+        "docs/plans/**"
+      ],
+      "skills": [
+        "planejar-evolucao"
+      ],
+      "motivo": "editou uma spec ou um plano"
+    }
+  ],
+  "branch": {
+    "padrao": "^(feat|fix)/ev-",
+    "skills": [
+      "planejar-evolucao",
+      "tdd-e-engenharia"
+    ],
+    "motivo": "branch de evolução nova, ainda sem commits"
+  }
+}

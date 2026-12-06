@@ -24,6 +24,8 @@
 | Camada 1, cada commit | `make check-commit` |
 | Camada 2, fechar a entrega | `make test-changed [BASE=<sha>] [DRY=1]` |
 | Camada 3, deploy | skill `portao-deploy`, depois `make deploy` (alvo do projeto) |
+| Auditoria de segurança mensal | `make auditoria-seguranca [MES=AAAA-MM] [DRY=1]` |
+| Uso das skills (gatilhos) | `make uso-skills` |
 
 Configuração das camadas: `.ia-kit.conf`. Grave a saída de testes em arquivo; nunca use pipe.
 
@@ -46,6 +48,9 @@ Carregam sozinhas quando você lê ou edita um arquivo que casa com o `paths:` d
 | Skill | Quando |
 |---|---|
 | `planejar-evolucao` | antes de implementar um item novo |
-| `revisao-seguranca-db` | migração, SQL, RLS, índice, backfill, dados pessoais |
+| `tdd-e-engenharia` | implementar ou corrigir bug: teste primeiro, menor mudança |
+| `design-ui-impecavel` | criar, mudar ou revisar tela, componente, CSS |
+| `revisao-seguranca-db` | migração, SQL, RLS, autenticação, API, dados pessoais |
 | `portao-deploy` | Camada 3: antes de qualquer deploy |
+| `auditoria-seguranca-mensal` | início do mês, antes de release grande |
 | `arquivar-docs` | limpar specs e planos concluídos |

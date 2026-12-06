@@ -5,6 +5,8 @@ paths:
 
 # Frontend Vue 3
 
+Antes do commit: skill `design-ui-impecavel` (regra zero: os tokens do projeto mandam).
+
 - Só Composition API com `<script setup>`. Com TypeScript: `<script setup lang="ts">`.
 - Componentes em PascalCase; composables `useXxx`; stores Pinia `useXxxStore`.
 - `defineProps<{ ... }>()` e `defineEmits<{ ... }>()` tipados.

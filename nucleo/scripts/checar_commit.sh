@@ -19,7 +19,7 @@ CONF="${IA_KIT_CONF:-.ia-kit.conf}"
 # shellcheck source=/dev/null
 . "$(cd "$(dirname "$CONF")" && pwd)/$(basename "$CONF")"
 
-LINT_REGEX="${LINT_REGEX:-}"; LINT_IGNORAR="${LINT_IGNORAR-^scripts/ia-kit/}"; LINT_CMD="${LINT_CMD:-}"; FORMAT_CHECK_CMD="${FORMAT_CHECK_CMD:-}"
+LINT_REGEX="${LINT_REGEX:-}"; LINT_IGNORAR="${LINT_IGNORAR-^(scripts/ia-kit|\.claude/hooks/ia-kit)/}"; LINT_CMD="${LINT_CMD:-}"; FORMAT_CHECK_CMD="${FORMAT_CHECK_CMD:-}"
 APP_ROOT="${APP_ROOT:-}"; TEST_ROOT="${TEST_ROOT:-}"; TEST_SUBDIR="${TEST_SUBDIR:-}"
 SRC_EXT="${SRC_EXT:-}"; TEST_PADRAO="${TEST_PADRAO:-}"; TEST_REGEX="${TEST_REGEX:-}"
 BACK_CWD="${BACK_CWD:-.}"; TEST_CMD="${TEST_CMD:-}"

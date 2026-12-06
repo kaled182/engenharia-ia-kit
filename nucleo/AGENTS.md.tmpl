@@ -22,7 +22,7 @@ Responda e escreva em português do Brasil. Frases curtas, voz ativa, imperativo
 3. Registre a procura no item: o que existe, onde, quem acessa.
 4. Desenho curto só se for algo novo. Plano com passos e testes se tiver mais de 3 passos
    (skill `planejar-evolucao`).
-5. Implemente numa branch curta (§4).
+5. Implemente numa branch curta (§4), com teste primeiro (skill `tdd-e-engenharia`).
 6. Valide pela pirâmide (§3). Revise. Faça no máximo um ciclo de correção.
 7. Commit com o código do item no título. Peça o deploy ao responsável.
 
@@ -77,7 +77,23 @@ Responda e escreva em português do Brasil. Frases curtas, voz ativa, imperativo
 - Nunca use documento ou contato real em teste. Use dados fictícios.
 - Nunca escreva segredos no Git, no log ou na linha de comando.
 
-## 7. Evidência
+## 7. Skills obrigatórias por momento
+
+| Momento do fluxo | Skill obrigatória |
+|---|---|
+| Iniciou uma evolução | `planejar-evolucao` + `tdd-e-engenharia` |
+| Corrigiu um bug | `tdd-e-engenharia` (primeiro o teste que reproduz) |
+| Tocou tela, componente ou CSS | `design-ui-impecavel` |
+| Tocou autenticação, API ou banco | `revisao-seguranca-db` |
+| Início do mês ou antes de release grande | `auditoria-seguranca-mensal` (`make auditoria-seguranca`) |
+| Deploy | `portao-deploy` |
+| Docs velhos acumulados | `arquivar-docs` |
+
+- **Siga o lembrete `GATILHO:`.** O hook `.claude/hooks/ia-kit/` lembra a skill quando você
+  edita um arquivo da área e antes do `git commit`. Invoque a skill antes de seguir.
+- O uso fica em `.claude/ia-kit-gatilhos.log`. Meça com `make uso-skills`.
+
+## 8. Evidência
 
 - Distinga o observado, o lido no código e o provado por teste.
 - Nunca garanta mais do que a evidência alcança.

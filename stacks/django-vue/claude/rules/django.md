@@ -5,6 +5,8 @@ paths:
 
 # Django e DRF
 
+Rota, autenticação ou permissão: skill `revisao-seguranca-db`. Código novo: skill `tdd-e-engenharia`.
+
 ## Apps
 
 - Uma app por domínio. `models.py`, `views.py`, `serializers.py`, `urls.py`, `services.py`.

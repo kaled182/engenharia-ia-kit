@@ -1,0 +1,18 @@
+# Créditos e licenças
+
+O Kit de Engenharia IA escreve **o próprio texto**, em português do Brasil. Algumas skills
+se inspiram nas ideias dos projetos abaixo. **Nenhum arquivo deles foi copiado.** As listas,
+os exemplos e a organização das skills do kit são texto novo.
+
+| Projeto | Licença | Origem | Inspirou |
+|---|---|---|---|
+| impeccable (pbakaus) | Apache-2.0 | https://github.com/pbakaus/impeccable | `design-ui-impecavel`: crítica e auditoria de UI, padrões amadores, detector opcional |
+| security-audit-skill (Cloudflare) | MIT | https://github.com/cloudflare/security-audit-skill | `auditoria-seguranca-mensal`: reconhecimento, caça por classe de ataque, rastro fonte → sumidouro, verificação independente |
+| skills (mattpocock) | MIT | https://github.com/mattpocock/skills | `tdd-e-engenharia` e `planejar-evolucao`: bug com teste que reproduz, perguntas antes do desenho |
+| hallmark (nutlope) | MIT | https://github.com/nutlope/hallmark | `design-ui-impecavel`: lista de sinais de interface genérica |
+| ponytail (dietrichgebert) | MIT | https://github.com/dietrichgebert/ponytail | `tdd-e-engenharia`: escada da menor mudança, atalhos marcados |
+
+As marcas e os nomes pertencem aos seus donos. O kit não tem ligação com esses projetos.
+
+O detector `npx impeccable detect` é opcional e fica desligado (`IMPECCABLE_DETECT="0"`).
+Quando ligado, ele baixa e roda o pacote original, sob a licença dele.

@@ -7,6 +7,8 @@ paths:
 
 # Rails
 
+Rota, autenticação ou permissão: skill `revisao-seguranca-db`. Código novo: skill `tdd-e-engenharia`.
+
 - Controllers finos: recebem, autorizam, chamam e respondem.
 - Regra de negócio em modelos ou em objetos de serviço (`app/services`).
 - Strong parameters em toda ação que grava.

@@ -8,6 +8,7 @@ paths:
 
 # Testes
 
+Implementar ou corrigir bug: skill `tdd-e-engenharia` (teste primeiro).
 Pirâmide em 3 camadas: `AGENTS.md` §3. Configuração: `.ia-kit.conf`.
 
 > Preencha `.ia-kit.conf` com os comandos da sua stack: `LINT_CMD`, `TEST_CMD`,

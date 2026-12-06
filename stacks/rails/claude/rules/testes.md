@@ -9,6 +9,7 @@ paths:
 
 # Testes (RSpec ou Minitest)
 
+Implementar ou corrigir bug: skill `tdd-e-engenharia` (teste primeiro).
 Pirâmide em 3 camadas: `AGENTS.md` §3. Configuração: `.ia-kit.conf`.
 
 - Por item: só os specs que o item cria ou altera e os do arquivo mudado.

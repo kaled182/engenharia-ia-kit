@@ -5,6 +5,8 @@ paths:
 
 # Backend Python (FastAPI)
 
+Rota, autenticação ou permissão: skill `revisao-seguranca-db`. Código novo: skill `tdd-e-engenharia`.
+
 ## Camadas
 
 - `router` chama `service`; `service` chama `repository`. Nunca o contrário.

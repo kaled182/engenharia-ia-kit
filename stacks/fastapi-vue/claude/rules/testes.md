@@ -10,6 +10,7 @@ paths:
 
 # Testes (pytest + Vitest)
 
+Implementar ou corrigir bug: skill `tdd-e-engenharia` (teste primeiro).
 Pirâmide em 3 camadas: `AGENTS.md` §3. Configuração: `.ia-kit.conf`.
 
 - Por item: só os testes que o item cria ou altera e os do módulo mudado.

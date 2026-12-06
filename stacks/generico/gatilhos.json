@@ -1,0 +1,90 @@
+{
+  "descricao": "Mapa dos gatilhos do Kit de Engenharia IA: glob do arquivo editado -> skills a lembrar. Lido por .claude/hooks/ia-kit/gatilho_skills.py. Globs relativos à raiz; ** casa zero ou mais pastas. apenas_novo: só casa arquivo ainda fora do git. branch: lembra quando a branch casa o padrão e não tem commits. Ajuste os caminhos ao projeto; o instalador substitui este arquivo com backup.",
+  "entradas": [
+    {
+      "id": "ui",
+      "globs": [
+        "**/*.vue",
+        "**/*.tsx",
+        "**/*.jsx",
+        "**/*.svelte",
+        "**/*.css",
+        "**/*.scss",
+        "**/*.html",
+        "**/tailwind.config.*",
+        "DESIGN.md"
+      ],
+      "skills": [
+        "design-ui-impecavel"
+      ],
+      "motivo": "tocou tela, componente ou estilo"
+    },
+    {
+      "id": "seguranca",
+      "globs": [
+        "**/auth/**",
+        "**/*auth*.*",
+        "**/migrations/**",
+        "**/migrate/**",
+        "**/*.sql",
+        "**/models/**",
+        "**/models.py",
+        "**/api/**",
+        "**/routes/**",
+        "**/routers/**"
+      ],
+      "skills": [
+        "revisao-seguranca-db"
+      ],
+      "motivo": "tocou autenticação, API, modelo, migração ou SQL"
+    },
+    {
+      "id": "testes",
+      "globs": [
+        "**/test_*.py",
+        "**/*_test.*",
+        "**/*.spec.*",
+        "**/*.test.*",
+        "**/tests/**",
+        "**/spec/**"
+      ],
+      "skills": [
+        "tdd-e-engenharia"
+      ],
+      "motivo": "tocou um teste"
+    },
+    {
+      "id": "codigo-novo",
+      "globs": [
+        "src/**",
+        "app/**",
+        "lib/**"
+      ],
+      "apenas_novo": true,
+      "skills": [
+        "tdd-e-engenharia"
+      ],
+      "motivo": "criou um arquivo novo no código da aplicação"
+    },
+    {
+      "id": "plano",
+      "globs": [
+        "docs/specs/**",
+        "docs/planos/**",
+        "docs/plans/**"
+      ],
+      "skills": [
+        "planejar-evolucao"
+      ],
+      "motivo": "editou uma spec ou um plano"
+    }
+  ],
+  "branch": {
+    "padrao": "^(feat|fix)/ev-",
+    "skills": [
+      "planejar-evolucao",
+      "tdd-e-engenharia"
+    ],
+    "motivo": "branch de evolução nova, ainda sem commits"
+  }
+}
