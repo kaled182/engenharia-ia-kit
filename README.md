@@ -135,13 +135,14 @@ verificação de tipos com uma linha de aviso.
 
 A segunda corrida com as mesmas opções não muda nada nem cria backup (idempotente).
 
-### CLAUDE.md, AGENTS.md e .ia-kit.conf existentes
+### CLAUDE.md, AGENTS.md, .ia-kit.conf e gatilhos.json existentes
 
 > ⚠️ O kit **não substitui** estes arquivos sem `--forcar`.
 
 - Sem `--forcar`: o arquivo seu fica intacto. A versão do kit vai ao lado:
-  `CLAUDE.ia-kit.md`, `AGENTS.ia-kit.md`, `.ia-kit.conf.novo`. O instalador mostra a lista.
-  Junte à mão o que quiser e apague o arquivo `.ia-kit`.
+  `CLAUDE.ia-kit.md`, `AGENTS.ia-kit.md`, `.ia-kit.conf.novo`,
+  `.claude/hooks/ia-kit/gatilhos.json.novo`. O instalador mostra a lista.
+  Junte à mão o que quiser e apague o arquivo `.ia-kit` ou `.novo`.
 - Com `--forcar`: o original vai para o backup e a versão do kit toma o lugar.
 
 Os outros arquivos do kit (rules, skills, scripts, `ia-kit.mk`) são substituídos com backup.
@@ -202,7 +203,8 @@ O hook `.claude/hooks/ia-kit/gatilho_skills.py` lê o evento do Claude Code e le
 | branch nova | a branch casa `^(feat\|fix)/ev-` e não tem commits além da integração | `GATILHO: planejar-evolucao — branch de evolução nova…` |
 | `git commit` (`PreToolUse`) | sempre, com as skills dos arquivos em stage | `GATILHO: revisao-seguranca-db — antes do commit: …` |
 
-- O mapa fica em `.claude/hooks/ia-kit/gatilhos.json`. Ajuste os globs ao projeto. Cada
+- O mapa fica em `.claude/hooks/ia-kit/gatilhos.json`. Ajuste os globs ao projeto: numa
+  atualização o seu mapa fica e o do kit vai ao lado (`gatilhos.json.novo`). Cada
   entrada: `id`, `globs`, `skills`, `motivo` e, opcional, `revisores` e `apenas_novo`.
 - O hook só usa a biblioteca padrão do Python, não usa rede e nunca trava a ferramenta:
   qualquer erro sai com código 0, em silêncio.

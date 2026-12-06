@@ -265,6 +265,26 @@ PY
   checar "[hooks] JSON inválido sem aviso" contem "$T/saida.log" "não é JSON válido"
 }
 
+testar_gatilhos_do_projeto() { # mapa de gatilhos ajustado pelo projeto sobrevive à atualização
+  local d="$T/gatilhos" g=".claude/hooks/ia-kit/gatilhos.json"
+  echo "• [django-vue] gatilhos.json ajustado pelo projeto fica; o do kit vai ao lado"
+  repo "$d"
+  inst "$d" --stack django-vue
+  python3 - "$d/$g" <<'PY'
+import json, sys
+p = sys.argv[1]; d = json.load(open(p))
+d["entradas"][0]["globs"].append("frontend/src/meu-design/**")
+json.dump(d, open(p, "w"), indent=2)
+PY
+  commit_tudo "$d" ajuste
+  inst "$d" --stack django-vue --projeto outro
+  checar "[gatilhos] ajuste do projeto perdido" contem "$d/$g" "frontend/src/meu-design/**"
+  checar "[gatilhos] falta a versão do kit ao lado" test -f "$d/$g.novo"
+  checar "[gatilhos] sem aviso da junção" contem "$T/saida.log" "gatilhos.json → $g.novo"
+  inst "$d" --stack django-vue --projeto outro --forcar
+  checar "[gatilhos] --forcar não aplicou o do kit" nao_contem "$d/$g" "frontend/src/meu-design/**"
+}
+
 testar_auditoria() { # corrida real sem rede: ferramentas ausentes → pulado
   local d="$T/auditoria" valor
   echo "• [fastapi-vue] make auditoria-seguranca real e make uso-skills com log"
@@ -320,6 +340,7 @@ testar_tipos fastapi-vue
 testar_tipos django-vue
 testar_guarda
 testar_hooks
+testar_gatilhos_do_projeto
 testar_auditoria
 testar_curl
 testar_erros

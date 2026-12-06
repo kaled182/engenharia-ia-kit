@@ -1,5 +1,5 @@
 {
-  "descricao": "Mapa dos gatilhos do Kit de Engenharia IA: glob do arquivo editado -> skills a lembrar. Lido por .claude/hooks/ia-kit/gatilho_skills.py. Globs relativos à raiz; ** casa zero ou mais pastas. apenas_novo: só casa arquivo ainda fora do git. branch: lembra quando a branch casa o padrão e não tem commits. Ajuste os caminhos ao projeto; o instalador substitui este arquivo com backup.",
+  "descricao": "Mapa dos gatilhos do Kit de Engenharia IA: glob do arquivo editado -> skills a lembrar. Lido por .claude/hooks/ia-kit/gatilho_skills.py. Globs relativos à raiz; ** casa zero ou mais pastas. apenas_novo: só casa arquivo ainda fora do git. branch: lembra quando a branch casa o padrão e não tem commits. Ajuste os caminhos ao projeto; o instalador preserva este arquivo e põe a versão do kit ao lado (gatilhos.json.novo), salvo com --forcar.",
   "entradas": [
     {
       "id": "ui",

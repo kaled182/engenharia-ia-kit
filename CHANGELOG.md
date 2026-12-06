@@ -2,6 +2,13 @@
 
 Formato: uma seção por versão, da mais nova à mais velha.
 
+## Por lançar
+
+- O instalador preserva `.claude/hooks/ia-kit/gatilhos.json` ajustado pelo projeto, como já
+  fazia com `CLAUDE.md`, `AGENTS.md` e `.ia-kit.conf`: a versão do kit vai ao lado
+  (`gatilhos.json.novo`); `--forcar` substitui com backup. Antes, cada atualização repunha o
+  mapa genérico e apagava em silêncio os globs do projeto.
+
 ## 0.3.0 — 2026-12-06
 
 - Dupla padrão: Claude implementa e corrige; Codex/GPT revisa somente em leitura.
