@@ -92,25 +92,54 @@ def git(raiz: Path, *args: str) -> str:
     return p.stdout.strip()
 
 
+def _ler_conf(raiz: Path, chave: str) -> str:
+    """Lê `CHAVE="v"`, `CHAVE='v'` ou `CHAVE=v` do .ia-kit.conf, sem o executar."""
+    conf = raiz / ".ia-kit.conf"
+    if not conf.is_file():
+        return ""
+    padrao = re.compile(
+        r"\s*" + re.escape(chave) + r"""\s*=\s*(?:"([^"\n]*)"|'([^'\n]*)'|([^\s#"']*))\s*(?:#.*)?"""
+    )
+    for linha in conf.read_text(encoding="utf-8").splitlines():
+        m = padrao.fullmatch(linha)
+        if m:
+            return next((g for g in m.groups() if g is not None), "").strip()
+    return ""
+
+
+def _verificar(raiz: Path, nome: str) -> str:
+    if nome.startswith("-") or "\x00" in nome:
+        raise ValueError("Base inválida. Informe uma referência Git.")
+    return git(raiz, "rev-parse", "--verify", "--end-of-options", nome + "^{commit}")
+
+
 def resolver_base(raiz: Path, explicita: str | None) -> tuple[str, str]:
+    """Mesma ordem da Camada 2 (testar_alterados.sh), sem executar o BASE_CMD.
+
+    BASE explícita > origin/BRANCH_INTEGRACAO > BRANCH_INTEGRACAO > origin/main > main.
+    A base remota vem antes da local: commits locais ainda sem push entram na revisão.
+    """
     nome = (explicita or "").strip()
-    if not nome:
-        conf = raiz / ".ia-kit.conf"
-        if conf.is_file():
-            for linha in conf.read_text(encoding="utf-8").splitlines():
-                m = re.fullmatch(r'\s*BRANCH_INTEGRACAO\s*=\s*"([^"\n]+)"\s*', linha)
-                if m:
-                    nome = m.group(1).strip()
-                    break
     if nome:
-        if nome.startswith("-") or "\x00" in nome:
+        return nome, _verificar(raiz, nome)
+    if _ler_conf(raiz, "BASE_CMD"):
+        print(
+            "Aviso: BASE_CMD não é executado pela revisão. Para a mesma base da Camada 2, "
+            "use make revisao-ia BASE=<sha>.",
+            file=sys.stderr,
+        )
+    ramo = _ler_conf(raiz, "BRANCH_INTEGRACAO")
+    # Ramo configurado e ausente é erro, nunca um desvio calado para main.
+    candidatas = [f"origin/{ramo}", ramo] if ramo else ["origin/main", "main"]
+    for candidata in candidatas:
+        if candidata.startswith("-") or "\x00" in candidata:
             raise ValueError("Base inválida. Informe uma referência Git.")
-        return nome, git(raiz, "rev-parse", "--verify", "--end-of-options", nome + "^{commit}")
-    for candidata in ("origin/main", "main"):
         try:
-            return candidata, git(raiz, "rev-parse", "--verify", "--end-of-options", candidata + "^{commit}")
+            return candidata, _verificar(raiz, candidata)
         except ValueError:
             continue
+    if ramo:
+        raise ValueError(f"A base «{ramo}» de BRANCH_INTEGRACAO não existe (nem origin/{ramo}).")
     raise ValueError("Nenhuma base encontrada. Informe --base ou BRANCH_INTEGRACAO em .ia-kit.conf.")
 
 

@@ -13,6 +13,10 @@ Formato: uma seção por versão, da mais nova à mais velha.
 - Guia instalado em `docs/ia-kit/claude-codex.md`, com uso, limites e solução de problemas.
 - O kit não ativa o review gate de Stop, não faz login e não instala os CLIs.
   Revisão concluída não significa ausência de achados nem autorização de publicação.
+- A base da revisão segue a ordem da Camada 2 (`origin/<ramo>` antes de `<ramo>`): commits
+  locais sem push entram na revisão. Ramo configurado e ausente é erro, sem desvio para
+  `main`. O `.ia-kit.conf` aceita aspas simples e valores sem aspas; o `BASE_CMD` nunca é
+  executado pela revisão (aviso para usar `BASE=`).
 
 ## 0.2.0 — 2026-12-06
 

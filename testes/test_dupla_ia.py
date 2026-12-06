@@ -175,6 +175,42 @@ class TestRevisao(unittest.TestCase):
         self.assertFalse(chamadas)
         self.assertFalse((self.raiz / "arquivo-injetado").exists())
 
+    def test_commits_locais_sem_push_entram_pela_base_remota(self):
+        # P2 da revisão do PR #1: com a main local à frente de origin/main, a base
+        # local escondia os commits e a revisão saía com 0 sem rodar.
+        self.g("update-ref", "refs/remotes/origin/main", self.base_sha)
+        self.g("checkout", "-q", "main")
+        (self.raiz / "arquivo.txt").write_text("local sem push\n", encoding="utf-8")
+        self.commit("local")
+        rc, chamadas, texto = self.executar()
+        self.assertEqual(rc, 0, texto)
+        self.assertEqual(len(chamadas), 1)
+        self.assertEqual(chamadas[0][0][-2:], ["--base", self.base_sha])
+
+    def test_conf_com_aspas_simples_e_sem_aspas(self):
+        self.g("branch", "develop", self.base_sha)
+        (self.raiz / "arquivo.txt").write_text("novo\n", encoding="utf-8")
+        self.commit("novo")
+        for linha in ("BRANCH_INTEGRACAO='develop'\n", "BRANCH_INTEGRACAO=develop  # comentário\n"):
+            (self.raiz / ".ia-kit.conf").write_text(linha, encoding="utf-8")
+            self.assertEqual(dupla.resolver_base(self.raiz, None), ("develop", self.base_sha))
+
+    def test_ramo_configurado_ausente_nao_cai_em_main(self):
+        (self.raiz / ".ia-kit.conf").write_text('BRANCH_INTEGRACAO="develop"\n', encoding="utf-8")
+        (self.raiz / "novo.txt").write_text("novo\n", encoding="utf-8")
+        rc, chamadas, texto = self.executar()
+        self.assertNotEqual(rc, 0)
+        self.assertFalse(chamadas)
+        self.assertIn("develop", texto)
+
+    def test_base_cmd_nao_e_executado_e_avisa(self):
+        (self.raiz / ".ia-kit.conf").write_text(
+            'BRANCH_INTEGRACAO="main"\nBASE_CMD="touch base-cmd-rodou"\n', encoding="utf-8")
+        rc, _, texto = self.executar()
+        self.assertEqual(rc, 0, texto)
+        self.assertFalse((self.raiz / "base-cmd-rodou").exists())
+        self.assertIn("BASE_CMD não é executado", texto)
+
     def test_sem_mudanca_nao_afirma_revisao_executada(self):
         rc, chamadas, texto = self.executar()
         self.assertEqual(rc, 0)
