@@ -16,7 +16,8 @@ shopt -u patsub_replacement 2>/dev/null || true
 
 IA_KIT_REPO="${IA_KIT_REPO:-https://github.com/kaled182/engenharia-ia-kit.git}"
 STACKS="fastapi-vue django-vue rails generico"
-PROTEGIDOS="CLAUDE.md AGENTS.md .ia-kit.conf"
+# Arquivos que o projeto ajusta: com conteúdo diferente, ficam; a versão do kit vai ao lado.
+PROTEGIDOS="CLAUDE.md AGENTS.md .ia-kit.conf .claude/hooks/ia-kit/gatilhos.json"
 SETTINGS=".claude/settings.json"
 
 DESTINO="" STACK="" PROJETO="" BRANCH="main" RESPONSAVEL=""
@@ -181,7 +182,7 @@ escrever() { # origem caminho_relativo
   case "$rel" in scripts/ia-kit/*.sh|scripts/ia-kit/*.py|.claude/hooks/ia-kit/*.py) [ "$DRY" = 1 ] || chmod 755 "$dst" ;; esac
 }
 
-nome_lado_a_lado() { # CLAUDE.md → CLAUDE.ia-kit.md; .ia-kit.conf → .ia-kit.conf.novo
+nome_lado_a_lado() { # CLAUDE.md → CLAUDE.ia-kit.md; .ia-kit.conf → .ia-kit.conf.novo; gatilhos.json → gatilhos.json.novo
   case "$1" in *.md) printf '%s\n' "${1%.md}.ia-kit.md" ;; *) printf '%s\n' "$1.novo" ;; esac
 }
 
