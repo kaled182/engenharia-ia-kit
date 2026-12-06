@@ -14,6 +14,15 @@ Responda e escreva em português do Brasil. Frases curtas, voz ativa, imperativo
 - **O responsável ({{RESPONSAVEL}}) decide o deploy.** O resto técnico e reversível segue
   sem pedir confirmação. Registre a decisão no commit.
 
+- **Dupla padrão:** rode `make ia-status` ao começar. Com ambos autenticados, Claude
+  implementa e corrige; Codex/GPT revisa só em leitura (`make revisao-ia BASE=<base>`).
+- A sessão GPT/Codex recebe revisão; encaminhe a implementação ao Claude quando a dupla
+  estiver disponível. Pedido explícito do responsável pode mudar os papéis.
+- Antes de entregar, trate os achados; repita a revisão uma vez após correções. Processo
+  concluído não significa aprovado. Persistiu um risco? Registre a pendência.
+- Sem um dos logins ou com falha, informe a limitação; não afirme revisão independente.
+  Guia: `docs/ia-kit/claude-codex.md`. Login detectado não prova cota ou acesso à API.
+
 ## 2. Pipeline de um item
 
 1. Leia o item na fila ({{FILA}}).

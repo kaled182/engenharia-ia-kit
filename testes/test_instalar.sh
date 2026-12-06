@@ -52,7 +52,8 @@ testar_novo() { # stack
            .claude/skills/auditoria-seguranca-mensal/references/relatorio.md \
            .claude/skills/tdd-e-engenharia/SKILL.md \
            .claude/hooks/ia-kit/gatilho_skills.py .claude/hooks/ia-kit/gatilhos.json .claude/settings.json \
-           scripts/ia-kit/auditoria_seguranca.py scripts/ia-kit/buscar_segredos.py scripts/ia-kit/uso_skills.py; do
+           scripts/ia-kit/auditoria_seguranca.py scripts/ia-kit/buscar_segredos.py scripts/ia-kit/uso_skills.py \
+           scripts/ia-kit/dupla_ia.py docs/ia-kit/claude-codex.md; do
     checar "[$s] falta $f" test -f "$d/$f"
   done
   checar "[$s] checar_commit.sh não é executável" test -x "$d/scripts/ia-kit/checar_commit.sh"
@@ -218,6 +219,7 @@ testar_hooks() { # settings.json existente com outros hooks; idempotência; --se
   inst "$d" --stack fastapi-vue
   checar "[hooks] perdeu o hook do usuário" contem "$d/.claude/settings.json" "meu-hook.sh"
   checar "[hooks] perdeu as permissões" contem "$d/.claude/settings.json" "Bash(ls)"
+  checar "[hooks] falta detecção da dupla no SessionStart" contem "$d/.claude/settings.json" "scripts/ia-kit/dupla_ia.py"
   n="$(grep -c "$MARCA_HOOK" "$d/.claude/settings.json")"
   checar "[hooks] esperava 2 entradas do kit, achou $n" test "$n" = 2
   checar "[hooks] settings.json original sem backup" \
@@ -242,6 +244,7 @@ PY
   inst "$d" --desinstalar
   checar "[hooks] --desinstalar perdeu a mudança do usuário" contem "$d/.claude/settings.json" '"MINHA"'
   checar "[hooks] --desinstalar deixou entradas do kit" nao_contem "$d/.claude/settings.json" "$MARCA_HOOK"
+  checar "[hooks] --desinstalar deixou detecção da dupla" nao_contem "$d/.claude/settings.json" "scripts/ia-kit/dupla_ia.py"
   checar "[hooks] --desinstalar perdeu o hook do usuário" contem "$d/.claude/settings.json" "meu-hook.sh"
 
   local e="$T/sem-hooks"

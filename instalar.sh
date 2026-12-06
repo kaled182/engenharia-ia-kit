@@ -4,7 +4,7 @@
 # Use:
 #   ./instalar.sh <destino> --stack fastapi-vue|django-vue|rails|generico
 #                 [--projeto NOME] [--branch main] [--responsavel NOME]
-#                 [--init] [--dry-run] [--forcar] [--sem-hooks]
+#                 [--init] [--dry-run] [--forcar] [--sem-hooks] [--com-plugin-codex]
 #   ./instalar.sh <destino> --desinstalar [--dry-run]
 #   curl -fsSL https://raw.githubusercontent.com/kaled182/engenharia-ia-kit/main/instalar.sh \
 #     | bash -s -- <destino> --stack fastapi-vue
@@ -20,7 +20,7 @@ PROTEGIDOS="CLAUDE.md AGENTS.md .ia-kit.conf"
 SETTINGS=".claude/settings.json"
 
 DESTINO="" STACK="" PROJETO="" BRANCH="main" RESPONSAVEL=""
-DRY=0 FORCAR=0 DESINSTALAR=0 INIT=0 SEM_HOOKS=0
+DRY=0 FORCAR=0 DESINSTALAR=0 INIT=0 SEM_HOOKS=0 COM_PLUGIN_CODEX=0
 KIT="" TMP_KIT="" STAGE="" BACKUP_DIR=""
 N_CRIADOS=0 N_ALTERADOS=0 LADO_A_LADO=()
 
@@ -52,6 +52,7 @@ ler_args() {
       --desinstalar) DESINSTALAR=1; shift ;;
       --init) INIT=1; shift ;;
       --sem-hooks) SEM_HOOKS=1; shift ;;
+      --com-plugin-codex) COM_PLUGIN_CODEX=1; shift ;;
       -h|--help) uso; exit 0 ;;
       -*) erro "opção desconhecida: $1" ;;
       *) [ -z "$DESTINO" ] || erro "destino repetido: $1"; DESTINO="$1"; shift ;;
@@ -120,7 +121,8 @@ indice_rules() {
 
 montar() {
   STAGE="$(mktemp -d)"
-  mkdir -p "$STAGE/.claude" "$STAGE/scripts/ia-kit"
+  mkdir -p "$STAGE/.claude" "$STAGE/scripts/ia-kit" "$STAGE/docs/ia-kit"
+  cp "$KIT/nucleo/docs/claude-codex.md" "$STAGE/docs/ia-kit/"
   cp "$KIT/nucleo/AGENTS.md.tmpl" "$STAGE/AGENTS.md"
   cp "$KIT/nucleo/CLAUDE.md.tmpl" "$STAGE/CLAUDE.md"
   cp -R "$KIT/nucleo/claude/." "$STAGE/.claude/"
@@ -261,6 +263,22 @@ aplicar_settings() { # registra o hook no .claude/settings.json (junta, sem dupl
   rm -f "$tmp"
 }
 
+aplicar_plugin_codex() {
+  [ "$COM_PLUGIN_CODEX" = 1 ] || return 0
+  if [ "$DRY" = 1 ]; then
+    acao "instalar plugin Codex oficial fixado no projeto (sem instalar CLIs ou fazer login)"
+    return 0
+  fi
+  if ! command -v python3 >/dev/null 2>&1; then
+    echo "  ⚠️  Kit gravado; plugin pendente: instale python3 e rode make instalar-plugin-codex." >&2
+    return 1
+  fi
+  if ! python3 "$KIT/nucleo/scripts/dupla_ia.py" --raiz "$DESTINO" instalar-plugin; then
+    echo "  ⚠️  Kit gravado; plugin pendente. Corrija o aviso e rode make instalar-plugin-codex." >&2
+    return 1
+  fi
+}
+
 instalar() {
   localizar_kit
   preparar_destino
@@ -271,6 +289,7 @@ instalar() {
   aplicar_settings
   aplicar_makefile
   aplicar_gitignore
+  aplicar_plugin_codex
   if [ $((N_CRIADOS + N_ALTERADOS)) = 0 ]; then info "Nada a fazer: o kit já está instalado e igual."; return; fi
   info "Resumo: $N_CRIADOS criados, $N_ALTERADOS alterados.${BACKUP_DIR:+ Backup e manifesto: ${BACKUP_DIR#"$DESTINO"/}}"
   if [ "${#LADO_A_LADO[@]}" -gt 0 ]; then
@@ -287,6 +306,8 @@ instalar() {
     if [ "$SEM_HOOKS" = 0 ]; then
       info "Hooks dos gatilhos em $SETTINGS (lembretes GATILHO:). Para não os registrar: --sem-hooks."
     fi
+    info "Dupla padrão: Claude constrói; Codex/GPT revisa. Confira os logins com 'make ia-status'."
+    info "Plugin opcional: 'make instalar-plugin-codex'. Guia: docs/ia-kit/claude-codex.md."
     info "Próximo passo: ajuste .ia-kit.conf e rode 'make check-commit'."
   else
     info "(--dry-run: nada foi alterado)"
@@ -303,7 +324,7 @@ tirar_hooks() { # tipo pasta_do_backup: o usuário mudou o settings.json; tira s
        if [ "$DRY" = 0 ] && ! cmp -s "$tmp" "$DESTINO/$SETTINGS"; then cat "$tmp" > "$DESTINO/$SETTINGS"; fi ;;
     5) if [ "$tipo" = alterado ]; then acao "restaurar $SETTINGS"; [ "$DRY" = 1 ] || cp -p "$d/arquivos/$SETTINGS" "$DESTINO/$SETTINGS"
        else acao "remover $SETTINGS (ficou vazio)"; [ "$DRY" = 1 ] || rm -f "$DESTINO/$SETTINGS"; fi ;;
-    *) echo "  ⚠️  $SETTINGS inválido: tire à mão as entradas com .claude/hooks/ia-kit/." ;;
+    *) echo "  ⚠️  $SETTINGS inválido: tire à mão as entradas com .claude/hooks/ia-kit/ e scripts/ia-kit/dupla_ia.py." ;;
   esac
   rm -f "$tmp"
 }
@@ -335,7 +356,7 @@ desinstalar() {
     done < <(sed -n '1!G;h;$p' "$d/MANIFESTO")
   done <<< "$dirs"
   if [ "$DRY" = 1 ]; then info "(--dry-run: nada foi alterado)"; return; fi
-  for d in .claude/skills .claude/rules .claude/hooks .claude scripts/ia-kit scripts; do
+  for d in .claude/skills .claude/rules .claude/hooks .claude scripts/ia-kit scripts docs/ia-kit; do
     if [ -d "$DESTINO/$d" ]; then find "$DESTINO/$d" -depth -type d -empty -delete 2>/dev/null || true; fi
   done
   rm -rf "$raiz"

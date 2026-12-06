@@ -2,8 +2,7 @@
 
 @AGENTS.md
 
-> Leia o `AGENTS.md` (importado acima) antes de agir. Este arquivo fica curto: as regras de
-> cada área carregam sozinhas de `.claude/rules/` quando você abre os arquivos dela.
+> Leia o `AGENTS.md` antes de agir. Regras por área carregam de `.claude/rules/`.
 
 ## Identidade
 
@@ -14,8 +13,7 @@
 
 ## Idioma
 
-- Responda em português do Brasil. Código, docs, telas e mensagens novas também.
-- Frases curtas, voz ativa, imperativo. Uma ideia por frase.
+- Use português do Brasil em código, docs, telas e respostas. Frases curtas e voz ativa.
 
 ## Comandos canônicos
 
@@ -26,6 +24,9 @@
 | Camada 3, deploy | skill `portao-deploy`, depois `make deploy` (alvo do projeto) |
 | Auditoria de segurança mensal | `make auditoria-seguranca [MES=AAAA-MM] [DRY=1]` |
 | Uso das skills (gatilhos) | `make uso-skills` |
+| Estado dos logins e papéis | `make ia-status` |
+| Revisão pelo Codex/GPT, só leitura | `make revisao-ia [BASE=<ref>]` |
+| Instalar plugin oficial no projeto | `make instalar-plugin-codex` |
 
 Configuração das camadas: `.ia-kit.conf`. Grave a saída de testes em arquivo; nunca use pipe.
 

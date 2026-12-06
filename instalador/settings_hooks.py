@@ -20,16 +20,20 @@ import sys
 from pathlib import Path
 
 MARCA = ".claude/hooks/ia-kit/gatilho_skills.py"
+MARCA_DUPLA = "scripts/ia-kit/dupla_ia.py"
 COMANDO = f'python3 "$CLAUDE_PROJECT_DIR/{MARCA}" 2>/dev/null || true'
-EVENTOS = {"PostToolUse": "Edit|Write|MultiEdit", "PreToolUse": "Bash"}
+COMANDO_DUPLA = f'python3 "$CLAUDE_PROJECT_DIR/{MARCA_DUPLA}" --raiz "$CLAUDE_PROJECT_DIR" status --hook 2>/dev/null || true'
+EVENTOS = {"PostToolUse": "Edit|Write|MultiEdit", "PreToolUse": "Bash",
+           "SessionStart": "startup|resume|clear|compact"}
 
 
 def _do_kit(hook: object) -> bool:
-    return isinstance(hook, dict) and MARCA in str(hook.get("command", ""))
+    return isinstance(hook, dict) and any(m in str(hook.get("command", "")) for m in (MARCA, MARCA_DUPLA))
 
 
-def _tem_kit(grupos: list) -> bool:
-    return any(_do_kit(h) for g in grupos if isinstance(g, dict) for h in g.get("hooks", []))
+def _tem_kit(grupos: list, marca: str) -> bool:
+    return any(isinstance(h, dict) and marca in str(h.get("command", ""))
+               for g in grupos if isinstance(g, dict) for h in g.get("hooks", []))
 
 
 def adicionar(dados: dict) -> bool:
@@ -38,10 +42,13 @@ def adicionar(dados: dict) -> bool:
     hooks = dados.setdefault("hooks", {})
     for evento, matcher in EVENTOS.items():
         grupos = hooks.setdefault(evento, [])
-        if _tem_kit(grupos):
+        dupla = evento == "SessionStart"
+        marca = MARCA_DUPLA if dupla else MARCA
+        comando = COMANDO_DUPLA if dupla else COMANDO
+        if _tem_kit(grupos, marca):
             continue
         grupos.append({"matcher": matcher,
-                       "hooks": [{"type": "command", "command": COMANDO, "timeout": 10}]})
+                       "hooks": [{"type": "command", "command": comando, "timeout": 12 if dupla else 10}]})
         mudou = True
     return mudou
 
@@ -54,7 +61,7 @@ def remover(dados: dict) -> bool:
     mudou = False
     for evento in list(hooks):
         grupos = hooks[evento]
-        if not isinstance(grupos, list) or not _tem_kit(grupos):
+        if not isinstance(grupos, list) or not any(_tem_kit(grupos, m) for m in (MARCA, MARCA_DUPLA)):
             continue
         novos = []
         for g in grupos:

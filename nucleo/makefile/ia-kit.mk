@@ -5,7 +5,7 @@ IA_KIT_RAIZ := $(patsubst %/,%,$(dir $(abspath $(lastword $(MAKEFILE_LIST)))))
 IA_KIT_SCRIPTS ?= $(IA_KIT_RAIZ)/scripts/ia-kit
 IA_KIT_CONF ?= $(IA_KIT_RAIZ)/.ia-kit.conf
 
-.PHONY: check-commit test-changed auditoria-seguranca uso-skills
+.PHONY: check-commit test-changed auditoria-seguranca uso-skills ia-status revisao-ia instalar-plugin-codex
 
 check-commit: ## Camada 1: lint dos tocados + testes correspondentes (limite LIMITE_S). Use: make check-commit
 	@RAIZ="$(IA_KIT_RAIZ)" IA_KIT_CONF="$(IA_KIT_CONF)" bash "$(IA_KIT_SCRIPTS)/checar_commit.sh"
@@ -18,3 +18,12 @@ auditoria-seguranca: ## Scanners de segurança + relatório docs/auditorias/AAAA
 
 uso-skills: ## Conta os lembretes de cada skill (.claude/ia-kit-gatilhos.log). Use: make uso-skills
 	@python3 "$(IA_KIT_SCRIPTS)/uso_skills.py" --raiz "$(IA_KIT_RAIZ)"
+
+ia-status: ## Estado dos logins, sem mostrar identidades ou credenciais.
+	@python3 "$(IA_KIT_SCRIPTS)/dupla_ia.py" --raiz "$(IA_KIT_RAIZ)" status
+
+revisao-ia: ## Codex/GPT revisa commits e mudanças locais, somente leitura. Use: make revisao-ia [BASE=<ref>]
+	@python3 "$(IA_KIT_SCRIPTS)/dupla_ia.py" --raiz "$(IA_KIT_RAIZ)" revisar --base "$(BASE)"
+
+instalar-plugin-codex: ## Instala o plugin oficial fixado, só neste projeto (opcional).
+	@python3 "$(IA_KIT_SCRIPTS)/dupla_ia.py" --raiz "$(IA_KIT_RAIZ)" instalar-plugin
