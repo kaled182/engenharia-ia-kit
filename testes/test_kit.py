@@ -205,7 +205,10 @@ class TestSettingsHooks(unittest.TestCase):
         r = self.rodar("adicionar")
         self.assertEqual(r.returncode, 0)
         dados = json.loads(r.stdout)
-        self.assertEqual(set(dados["hooks"]), {"PostToolUse", "PreToolUse"})
+        self.assertEqual(set(dados["hooks"]), {"PostToolUse", "PreToolUse", "SessionStart"})
+        inicio = dados["hooks"]["SessionStart"][0]
+        self.assertIn("dupla_ia.py", inicio["hooks"][0]["command"])
+        self.assertIn("status --hook", inicio["hooks"][0]["command"])
         self.arq.write_text(r.stdout)
         self.assertEqual(self.rodar("adicionar").stdout, r.stdout)
         self.assertEqual(self.rodar("remover").returncode, 5)

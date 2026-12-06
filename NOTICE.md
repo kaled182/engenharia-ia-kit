@@ -16,3 +16,11 @@ As marcas e os nomes pertencem aos seus donos. O kit não tem ligação com esse
 
 O detector `npx impeccable detect` é opcional e fica desligado (`IMPECCABLE_DETECT="0"`).
 Quando ligado, ele baixa e roda o pacote original, sob a licença dele.
+
+## Integração Codex para Claude Code
+
+O kit integra o plugin oficial [openai/codex-plugin-cc](https://github.com/openai/codex-plugin-cc),
+licenciado sob Apache-2.0. O plugin não é incorporado nem redistribuído pelo kit: a instalação
+opcional baixa o original no escopo do projeto, fixado no commit
+`db52e28f4d9ded852ab3942cea316258ae4ef346` (manifesto 1.0.6).
+Os scripts de diagnóstico e encaminhamento do kit são próprios.

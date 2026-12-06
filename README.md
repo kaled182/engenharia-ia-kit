@@ -9,6 +9,8 @@ GPT e outros). O kit instala, num repositório seu:
 - sete skills em `.claude/skills/` (planejar, TDD, UI, segurança do banco, auditoria mensal,
   deploy, arquivo de docs);
 - um hook que lembra a skill certa (`GATILHO:`) quando a IA edita um arquivo da área;
+- a dupla padrão **Claude constrói; Codex/GPT revisa**, com diagnóstico dos logins;
+- integração opcional com o plugin oficial `openai/codex-plugin-cc`, fixada por commit;
 - os alvos `make check-commit`, `make test-changed`, `make auditoria-seguranca` e
   `make uso-skills`, com scripts sem dependências externas.
 
@@ -54,8 +56,36 @@ pasta temporária. Troque a origem com `IA_KIT_REPO=<url>` e a versão com `IA_K
 | `--init` | cria a pasta e roda `git init` se o destino não existe ou está vazio |
 | `--dry-run` | mostra o que faria; não muda nada |
 | `--forcar` | substitui `CLAUDE.md`, `AGENTS.md` e `.ia-kit.conf` existentes (com backup) |
-| `--sem-hooks` | não copia o hook nem o registra no `.claude/settings.json` |
+| `--sem-hooks` | não registra os gatilhos nem o diagnóstico da dupla ao iniciar a sessão |
+| `--com-plugin-codex` | instala o plugin oficial fixado no escopo do projeto; exige Claude Code já instalado |
 | `--desinstalar` | desfaz a instalação a partir dos backups |
+
+## Claude constrói; Codex/GPT revisa
+
+Com ambos autenticados no mesmo ambiente, Claude implementa e corrige; Codex/GPT
+revisa somente em leitura ao fechar a entrega. O hook de início de sessão lembra
+essa divisão, sem iniciar login ou uma revisão a cada resposta.
+
+```bash
+make ia-status                  # estados dos logins, sem expor credenciais
+make instalar-plugin-codex       # opcional: plugin oficial só neste projeto
+make revisao-ia                  # commits desde a base + alterações locais
+make revisao-ia BASE=origin/main # base explícita da entrega
+```
+
+Depois da instalação, use `/reload-plugins` e `/codex:setup` no Claude Code.
+O instalador também aceita `--com-plugin-codex`; com `--dry-run`, não baixa nem
+executa o plugin. O kit não instala os CLIs nem altera seus logins.
+
+O diagnóstico confirma credenciais locais, sem garantir cota ou acesso efetivo.
+Sem os dois disponíveis, informe a limitação e mantenha a revisão independente pendente.
+Revisão concluída não significa ausência de achados, nem autorização de publicação.
+Arquivos `AGENTS.md`/`CLAUDE.md` existentes continuam protegidos: incorpore as versões
+`*.ia-kit.md` geradas para receber a nova regra.
+
+Guia: [Claude + Codex](nucleo/docs/claude-codex.md), instalado em
+`docs/ia-kit/claude-codex.md`. A integração usa o plugin original, sem copiá-lo para o kit.
+A instalação externa do plugin é independente da desinstalação do kit.
 
 ## Stacks
 
@@ -85,13 +115,14 @@ verificação de tipos com uma linha de aviso.
    | `nucleo/scripts/` | `scripts/ia-kit/` |
    | `nucleo/makefile/ia-kit.mk` | `ia-kit.mk` |
    | `stacks/<s>/ia-kit.conf` | `.ia-kit.conf` |
+   | `nucleo/docs/claude-codex.md` | `docs/ia-kit/claude-codex.md` |
    | `VERSION` | `.ia-kit-versao` |
 
 4. **Antes de mudar um arquivo existente, copia-o** para
    `.ia-kit-backup/NNNN-<data>/arquivos/` e anota no `MANIFESTO` (criado ou alterado,
    com a soma do conteúdo novo).
 5. **`.claude/settings.json`:** registra o hook (`PostToolUse` em Edit|Write|MultiEdit e
-   `PreToolUse` em Bash). Junta ao JSON existente: preserva as outras chaves e os outros
+   `PreToolUse` em Bash e diagnóstico da dupla em `SessionStart`). Junta ao JSON existente: preserva as outras chaves e os outros
    hooks, não duplica. Arquivo inválido: avisa e não mexe. `--sem-hooks` pula este passo.
 6. **Makefile:** nunca o substitui. Acrescenta `include ia-kit.mk` se a linha falta.
    Sem Makefile, cria um com essa linha.
@@ -216,6 +247,14 @@ npx skills add mattpocock/skills -a claude-code
   `git checkout <sha>` de uma versão lida por você e copie a pasta da skill para
   `.claude/skills/`. Leia o diff antes de cada atualização.
 - As regras do seu projeto (`AGENTS.md`, rules, tokens) vencem sempre a skill de terceiros.
+
+## Novidades da 0.3.0
+
+- Claude constrói; Codex/GPT revisa, com `make ia-status` e `make revisao-ia`.
+- Plugin oficial por projeto, com versão fixada e instalação opcional.
+- Tutorial instalado, diagnóstico no início da sessão e revisão sem escrita.
+- Os gatilhos e as sete skills da versão 0.2.0 continuam disponíveis.
+- Detalhe completo: `CHANGELOG.md`.
 
 ## Novidades da 0.2.0
 

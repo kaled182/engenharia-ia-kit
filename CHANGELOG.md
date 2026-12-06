@@ -2,6 +2,18 @@
 
 Formato: uma seção por versão, da mais nova à mais velha.
 
+## 0.3.0 — 2026-12-06
+
+- Dupla padrão: Claude implementa e corrige; Codex/GPT revisa somente em leitura.
+- `make ia-status` e hook `SessionStart`: estado dos logins sem expor credenciais.
+- `make revisao-ia [BASE=<ref>]`: cobre commits e alterações locais separadamente,
+  usando o provedor OpenAI sem mudar a configuração persistente do Codex.
+- Plugin oficial `openai/codex-plugin-cc`, versão 1.0.6 fixada por commit:
+  `make instalar-plugin-codex` ou `instalar.sh --com-plugin-codex`, só no projeto.
+- Guia instalado em `docs/ia-kit/claude-codex.md`, com uso, limites e solução de problemas.
+- O kit não ativa o review gate de Stop, não faz login e não instala os CLIs.
+  Revisão concluída não significa ausência de achados nem autorização de publicação.
+
 ## 0.2.0 — 2026-12-06
 
 ### Novo

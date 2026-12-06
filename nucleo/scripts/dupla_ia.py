@@ -1,0 +1,255 @@
+#!/usr/bin/env python3
+"""Dupla Claude construtor / Codex revisor. Apenas biblioteca padrão."""
+from __future__ import annotations
+
+import argparse
+import concurrent.futures
+import json
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+PLUGIN_REF = "db52e28f4d9ded852ab3942cea316258ae4ef346"
+PLUGIN_REPO = "openai/codex-plugin-cc"
+PLUGIN = "codex@openai-codex"
+PLUGIN_VERSION = "1.0.6"
+ROTULOS = {
+    "autenticado": "autenticado",
+    "nao_autenticado": "não autenticado",
+    "ausente": "CLI ausente",
+    "nao_confirmado": "não confirmado",
+}
+
+
+def consultar_login(nome: str, raiz: Path) -> str:
+    cli = shutil.which(nome)
+    if not cli:
+        return "ausente"
+    args = ["auth", "status"] if nome == "claude" else ["login", "status"]
+    try:
+        p = subprocess.run(
+            [cli, *args], cwd=raiz, stdin=subprocess.DEVNULL, capture_output=True, text=True,
+            encoding="utf-8", errors="replace", timeout=4, check=False,
+        )
+        if nome == "codex":
+            return {0: "autenticado", 1: "nao_autenticado"}.get(p.returncode, "nao_confirmado")
+        dados = json.loads(p.stdout)
+        if not isinstance(dados, dict):
+            return "nao_confirmado"
+        if p.returncode == 0 and dados.get("loggedIn") is True:
+            return "autenticado"
+        if p.returncode in (0, 1) and dados.get("loggedIn") is False:
+            return "nao_autenticado"
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        pass
+    return "nao_confirmado"
+
+
+def estado(raiz: Path) -> dict:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+        futuros = {nome: pool.submit(consultar_login, nome, raiz) for nome in ("claude", "codex")}
+        logins = {nome: futuro.result() for nome, futuro in futuros.items()}
+    dupla = all(v == "autenticado" for v in logins.values())
+    return {"logins": logins, "dupla_ativa": dupla,
+            "construtor": "Claude" if dupla else None,
+            "revisor": "Codex/GPT" if dupla else None}
+
+
+def mostrar_status(raiz: Path, como_json: bool = False, hook: bool = False) -> int:
+    dados = estado(raiz)
+    texto = " · ".join(f"{n}: {ROTULOS[v]}" for n, v in dados["logins"].items())
+    if dados["dupla_ativa"]:
+        texto += ("\nDUPLA IA: Claude implementa e corrige; Codex/GPT revisa somente em leitura. "
+                  "Antes de entregar, execute make revisao-ia e trate os achados; "
+                  "não substitua a revisão por autorrevisão.")
+    else:
+        texto += ("\nDupla indisponível: informe a limitação e a revisão independente pendente. "
+                  "Não afirme que os dois participaram.")
+    texto += "\nLogin local não comprova cota, rede ou modelo. Guia: docs/ia-kit/claude-codex.md."
+    if hook:
+        print(json.dumps({"hookSpecificOutput": {
+            "hookEventName": "SessionStart", "additionalContext": texto,
+        }}, ensure_ascii=False))
+    elif como_json:
+        print(json.dumps(dados, ensure_ascii=False))
+    else:
+        print(texto)
+    return 0
+
+
+def git(raiz: Path, *args: str) -> str:
+    try:
+        p = subprocess.run(
+            ["git", "-C", str(raiz), *args], stdin=subprocess.DEVNULL, capture_output=True, text=True,
+            encoding="utf-8", errors="replace", timeout=10, check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired) as e:
+        raise ValueError("Não foi possível consultar o Git deste projeto.") from e
+    if p.returncode:
+        raise ValueError("Git não confirmou o repositório, HEAD ou a base informada.")
+    return p.stdout.strip()
+
+
+def resolver_base(raiz: Path, explicita: str | None) -> tuple[str, str]:
+    nome = (explicita or "").strip()
+    if not nome:
+        conf = raiz / ".ia-kit.conf"
+        if conf.is_file():
+            for linha in conf.read_text(encoding="utf-8").splitlines():
+                m = re.fullmatch(r'\s*BRANCH_INTEGRACAO\s*=\s*"([^"\n]+)"\s*', linha)
+                if m:
+                    nome = m.group(1).strip()
+                    break
+    if nome:
+        if nome.startswith("-") or "\x00" in nome:
+            raise ValueError("Base inválida. Informe uma referência Git.")
+        return nome, git(raiz, "rev-parse", "--verify", "--end-of-options", nome + "^{commit}")
+    for candidata in ("origin/main", "main"):
+        try:
+            return candidata, git(raiz, "rev-parse", "--verify", "--end-of-options", candidata + "^{commit}")
+        except ValueError:
+            continue
+    raise ValueError("Nenhuma base encontrada. Informe --base ou BRANCH_INTEGRACAO em .ia-kit.conf.")
+
+
+def revisar(raiz: Path, base: str | None) -> int:
+    if consultar_login("codex", raiz) != "autenticado":
+        print("Revisão pendente: Codex ausente ou login não confirmado. Rode make ia-status.", file=sys.stderr)
+        return 1
+    try:
+        topo = Path(git(raiz, "rev-parse", "--show-toplevel")).resolve()
+        nome, sha = resolver_base(topo, base)
+        head = git(topo, "rev-parse", "--verify", "HEAD")
+        commits = int(git(topo, "rev-list", "--count", sha + ".." + head))
+        sujo = bool(git(topo, "status", "--porcelain", "--untracked-files=normal"))
+    except (OSError, ValueError) as e:
+        print(f"Revisão pendente: {e}", file=sys.stderr)
+        return 1
+    alvos = []
+    if commits:
+        alvos.append(["--base", sha])
+    if sujo:
+        alvos.append(["--uncommitted"])
+    if not alvos:
+        print("Nenhuma alteração desde a base; nenhuma revisão foi executada.")
+        return 0
+    cli = shutil.which("codex")
+    if not cli:
+        print("Revisão pendente: o executável Codex deixou de estar disponível.", file=sys.stderr)
+        return 1
+    print(f"Revisão em leitura: base {nome} ({sha[:12]}), HEAD {head[:12]}.", flush=True)
+    print("Provedor: openai; modelo e endpoint seguem a configuração local do Codex.", flush=True)
+    for alvo in alvos:
+        descricao = "commits desde a base" if alvo[0] == "--base" else "alterações locais, incluindo arquivos novos"
+        print(f"Codex/GPT: revisando {descricao}.", flush=True)
+        try:
+            p = subprocess.run(
+                [cli, "-c", 'model_provider="openai"', "--sandbox", "read-only",
+                 "--ask-for-approval", "never", "review", *alvo],
+                cwd=topo, stdin=subprocess.DEVNULL, timeout=900, check=False,
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            print("Revisão pendente: Codex não concluiu. Não haverá repetição automática.", file=sys.stderr)
+            return 1
+        if p.returncode:
+            print(f"Revisão pendente: Codex terminou com código {p.returncode}.", file=sys.stderr)
+            return 1
+    print("Revisão concluída; isso não significa aprovação. Analise e trate os achados antes de entregar.")
+    return 0
+
+
+def listar_cli(cli: str, raiz: Path, args: list[str]) -> list:
+    p = subprocess.run(
+        [cli, *args, "--json"], cwd=raiz, stdin=subprocess.DEVNULL, capture_output=True, text=True,
+        encoding="utf-8", errors="replace", timeout=20, check=False,
+    )
+    if p.returncode:
+        raise ValueError("Não foi possível consultar os plugins. Confira a versão do Claude Code.")
+    try:
+        dados = json.loads(p.stdout)
+    except ValueError:
+        raise ValueError("Claude não retornou o JSON esperado. Atualize o CLI e tente novamente.") from None
+    if not isinstance(dados, list):
+        raise ValueError("Formato de plugins não reconhecido. Confira a versão do Claude Code.")
+    return dados
+
+
+def instalar_plugin(raiz: Path) -> int:
+    cli = shutil.which("claude")
+    if not cli:
+        print("Claude Code não encontrado. Instale o CLI; depois rode make instalar-plugin-codex.", file=sys.stderr)
+        return 1
+    try:
+        topo = Path(git(raiz, "rev-parse", "--show-toplevel")).resolve()
+        arq = topo / ".claude/settings.json"
+        dados = json.loads(arq.read_text(encoding="utf-8")) if arq.is_file() else {}
+        if not isinstance(dados, dict):
+            raise ValueError("settings.json deve ser um objeto JSON.")
+        mercados = dados.get("extraKnownMarketplaces", {})
+        if not isinstance(mercados, dict):
+            raise ValueError("extraKnownMarketplaces inválido; confira a configuração existente.")
+        atual = mercados.get("openai-codex")
+        fonte = {"source": "github", "repo": PLUGIN_REPO, "ref": PLUGIN_REF}
+        if atual is not None and (not isinstance(atual, dict) or atual.get("source") != fonte):
+            raise ValueError("Marketplace openai-codex já usa outra origem ou versão; concilie antes de instalar.")
+        comandos = []
+        if atual is None:
+            comandos.append(["plugin", "marketplace", "add",
+                             PLUGIN_REPO + "#" + PLUGIN_REF, "--scope", "project"])
+        comandos.append(["plugin", "install", PLUGIN, "--scope", "project"])
+        for args in comandos:
+            if args[:2] == ["plugin", "install"]:
+                fontes = listar_cli(cli, topo, ["plugin", "marketplace", "list"])
+                if not any(isinstance(f, dict) and f.get("name") == "openai-codex"
+                           and f.get("source") == "github" and f.get("repo") == PLUGIN_REPO
+                           and f.get("ref") == PLUGIN_REF for f in fontes):
+                    raise ValueError("Marketplace efetivo não confirmou a origem e o commit fixado; concilie a configuração.")
+            p = subprocess.run(
+                [cli, *args], cwd=topo, stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                encoding="utf-8", errors="replace", timeout=120, check=False,
+            )
+            if p.returncode:
+                raise ValueError(f"Instalação pelo Claude falhou (código {p.returncode}); confira o CLI e a conexão.")
+        instalados = listar_cli(cli, topo, ["plugin", "list"])
+        if not any(isinstance(p, dict) and p.get("id") == PLUGIN and p.get("scope") == "project"
+                   and p.get("enabled") is True and p.get("version") == PLUGIN_VERSION
+                   and not p.get("errors") and isinstance(p.get("projectPath"), str)
+                   and Path(p["projectPath"]).resolve() == topo for p in instalados):
+            raise ValueError("A instalação não confirmou o plugin 1.0.6 ativo neste projeto. Confira /plugin e /codex:setup.")
+    except (OSError, ValueError, subprocess.TimeoutExpired) as e:
+        # Não repassar stdout/stderr do CLI: podem incluir dados da conta.
+        mensagem = str(e) if isinstance(e, ValueError) else "Não foi possível concluir a instalação pelo Claude."
+        print(f"Plugin pendente: {mensagem}", file=sys.stderr)
+        return 1
+    print("Plugin 1.0.6 confirmado no projeto. Dentro do Claude, execute /reload-plugins e /codex:setup.")
+    print("O kit não alterou logins nem ativou o review gate de Stop.")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--raiz", type=Path, default=Path.cwd())
+    sub = parser.add_subparsers(dest="acao", required=True)
+    status = sub.add_parser("status", help="Diagnóstico sem identidades ou credenciais.")
+    modo = status.add_mutually_exclusive_group()
+    modo.add_argument("--json", action="store_true")
+    modo.add_argument("--hook", action="store_true")
+    review = sub.add_parser("revisar", help="Revisar commits e alterações locais em leitura.")
+    review.add_argument("--base")
+    sub.add_parser("instalar-plugin", help="Instalação opcional no escopo do projeto.")
+    args = parser.parse_args(argv)
+    raiz = args.raiz.resolve()
+    if not raiz.is_dir():
+        print("A pasta do projeto não existe.", file=sys.stderr)
+        return 2
+    if args.acao == "status":
+        return mostrar_status(raiz, args.json, args.hook)
+    if args.acao == "revisar":
+        return revisar(raiz, args.base)
+    return instalar_plugin(raiz)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
