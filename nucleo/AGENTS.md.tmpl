@@ -1,0 +1,84 @@
+# AGENTS.md — fluxo de trabalho dos assistentes de IA em {{PROJETO}}
+
+Fonte única do fluxo para todos os assistentes (Claude, GPT, Codex e outros).
+O `CLAUDE.md` importa este arquivo. As regras de código estão em `.claude/rules/`.
+Responda e escreva em português do Brasil. Frases curtas, voz ativa, imperativo.
+
+## 1. Papéis
+
+- **Coordenador:** a sessão principal. Despacha agentes, revisa, aplica e faz o commit.
+- **Agentes:** executam um passo independente (procura, código, revisão, medição).
+- **Os agentes não fazem commit.** Eles entregam o diff ao coordenador.
+- Fixe o contrato antes de despachar: assinaturas, rotas, nomes, arquivos.
+- Escreva o âmbito do agente por arquivo. Dois agentes nunca tocam o mesmo arquivo.
+- **O responsável ({{RESPONSAVEL}}) decide o deploy.** O resto técnico e reversível segue
+  sem pedir confirmação. Registre a decisão no commit.
+
+## 2. Pipeline de um item
+
+1. Leia o item na fila ({{FILA}}).
+2. **Procure o que já existe** (código, menu, permissões, docs). Se existe, dê acesso; não
+   construa outra versão. Se existe em parte, estenda.
+3. Registre a procura no item: o que existe, onde, quem acessa.
+4. Desenho curto só se for algo novo. Plano com passos e testes se tiver mais de 3 passos
+   (skill `planejar-evolucao`).
+5. Implemente numa branch curta (§4).
+6. Valide pela pirâmide (§3). Revise. Faça no máximo um ciclo de correção.
+7. Commit com o código do item no título. Peça o deploy ao responsável.
+
+- **Achados viram itens na fila.** Um defeito encontrado fora do âmbito não se corrige
+  "de passagem": registre-o como item novo, com o item de origem citado.
+
+## 3. Pirâmide de validação em 3 camadas
+
+| Camada | Quando | Comando | O que roda |
+|---|---|---|---|
+| **1. Commit** | cada commit (alvo < 20 s) | `make check-commit` | lint dos arquivos tocados; os testes que correspondem ao módulo (alterados + espelho), com limite de 60 s; specs do frontend alterados |
+| **2. Domínio** | ao fechar a entrega, antes do merge | `make test-changed [BASE=<sha>]` | as pastas de teste dos domínios tocados desde a base; verificação de tipos se o frontend mudou e há `tsconfig.json` |
+| **3. Deploy** | uma vez por release, antes do deploy | skill `portao-deploy` | os testes de tudo o que mudou desde produção; conferência visual se mudou UI |
+
+- Proibido na Camada 1: pastas inteiras, outros domínios, navegador, verificação de tipos.
+- Teste que passa do limite na Camada 1 fica para a Camada 2. Não é falha.
+- A suíte completa só corre a pedido do responsável.
+- Os agentes rodam a Camada 1 antes de entregar. O coordenador repete-a antes do commit.
+
+> ⚠️ **Nunca canalize a saída de testes** (`| tail`, `| head`, `| grep`). O pipe esconde as
+> falhas e devolve o código de saída do último comando. Grave em arquivo e leia depois:
+> `make test-changed > /tmp/saida.log 2>&1; echo "rc=$?"`.
+
+## 4. Branches e commits
+
+- Uma evolução, uma branch curta: `feat/ev-XXXX-<tema>` ou `fix/ev-XXXX-<tema>`.
+- Parta da branch de integração `{{BRANCH_INTEGRACAO}}` (a que contém a produção).
+- Ao fechar, faça merge na integração **sem squash**. O título com o código do item tem de
+  chegar à produção. Depois apague a branch curta.
+- O título do commit diz o que muda e o código do item.
+- Mudança visível ao usuário diz onde está na tela e que permissão pede.
+- Ninguém roda formatadores de âmbito global sem pedido.
+
+## 5. Deploy
+
+> ⚠️ **Deploy só com a palavra do responsável.** Deploy ≠ push. A palavra de deploy não
+> autoriza push, e a de push não autoriza deploy.
+
+- Parta do que corre em produção. Recuse um HEAD que não contém o commit em produção.
+- Junte os commits prontos num release. Procedimento: skill `portao-deploy`.
+
+## 6. Dados pessoais
+
+> ⚠️ Operação sobre dados pessoais em produção (script, limpeza, decifração, investigação
+> fora dos fluxos do sistema) pede **autorização específica** do responsável.
+
+1. Registre a operação **planejada** antes de começar: o quê, porquê, quem, alcance.
+2. Execute.
+3. Registre o resultado: **concluída** ou **falhou**, com os números.
+
+- Nunca copie dados de clientes para desenvolvimento ou teste.
+- Nunca use documento ou contato real em teste. Use dados fictícios.
+- Nunca escreva segredos no Git, no log ou na linha de comando.
+
+## 7. Evidência
+
+- Distinga o observado, o lido no código e o provado por teste.
+- Nunca garanta mais do que a evidência alcança.
+- Toda medição que embasa uma decisão vem com o número e a data.

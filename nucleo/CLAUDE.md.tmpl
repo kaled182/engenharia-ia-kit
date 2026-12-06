@@ -1,0 +1,51 @@
+# CLAUDE.md — {{PROJETO}}
+
+@AGENTS.md
+
+> Leia o `AGENTS.md` (importado acima) antes de agir. Este arquivo fica curto: as regras de
+> cada área carregam sozinhas de `.claude/rules/` quando você abre os arquivos dela.
+
+## Identidade
+
+- **Projeto:** {{PROJETO}} — {{DESCRICAO_DO_PROJETO}}
+- **Stack:** {{STACK}}
+- **Responsável técnico:** {{RESPONSAVEL}}
+- **Branch de integração:** `{{BRANCH_INTEGRACAO}}`
+
+## Idioma
+
+- Responda em português do Brasil. Código, docs, telas e mensagens novas também.
+- Frases curtas, voz ativa, imperativo. Uma ideia por frase.
+
+## Comandos canônicos
+
+| Para quê | Comando |
+|---|---|
+| Camada 1, cada commit | `make check-commit` |
+| Camada 2, fechar a entrega | `make test-changed [BASE=<sha>] [DRY=1]` |
+| Camada 3, deploy | skill `portao-deploy`, depois `make deploy` (alvo do projeto) |
+
+Configuração das camadas: `.ia-kit.conf`. Grave a saída de testes em arquivo; nunca use pipe.
+
+## Invariantes do projeto
+
+> Preencha. Cada linha é uma regra que nenhuma mudança pode quebrar.
+
+1. {{INVARIANTE_1}}
+2. {{INVARIANTE_2}}
+3. {{INVARIANTE_3}}
+
+## Regras por área (`.claude/rules/`)
+
+Carregam sozinhas quando você lê ou edita um arquivo que casa com o `paths:` delas.
+
+{{INDICE_RULES}}
+
+## Skills (`.claude/skills/`)
+
+| Skill | Quando |
+|---|---|
+| `planejar-evolucao` | antes de implementar um item novo |
+| `revisao-seguranca-db` | migração, SQL, RLS, índice, backfill, dados pessoais |
+| `portao-deploy` | Camada 3: antes de qualquer deploy |
+| `arquivar-docs` | limpar specs e planos concluídos |
