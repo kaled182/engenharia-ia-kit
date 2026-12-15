@@ -5,7 +5,7 @@ IA_KIT_RAIZ := $(patsubst %/,%,$(dir $(abspath $(lastword $(MAKEFILE_LIST)))))
 IA_KIT_SCRIPTS ?= $(IA_KIT_RAIZ)/scripts/ia-kit
 IA_KIT_CONF ?= $(IA_KIT_RAIZ)/.ia-kit.conf
 
-.PHONY: check-commit test-changed auditoria-seguranca uso-skills ia-status revisao-ia instalar-plugin-codex
+.PHONY: check-commit test-changed auditoria-seguranca uso-skills ia-status revisao-ia instalar-plugin-codex instalar-plugin-understand
 
 check-commit: ## Camada 1: lint dos tocados + testes correspondentes (limite LIMITE_S). Use: make check-commit
 	@RAIZ="$(IA_KIT_RAIZ)" IA_KIT_CONF="$(IA_KIT_CONF)" bash "$(IA_KIT_SCRIPTS)/checar_commit.sh"
@@ -27,3 +27,6 @@ revisao-ia: ## Codex/GPT revisa commits e mudanças locais, somente leitura. Use
 
 instalar-plugin-codex: ## Instala o plugin oficial fixado, só neste projeto (opcional).
 	@python3 "$(IA_KIT_SCRIPTS)/dupla_ia.py" --raiz "$(IA_KIT_RAIZ)" instalar-plugin
+
+instalar-plugin-understand: ## Instala o Understand-Anything fixado (grafo do código), só neste projeto (opcional).
+	@python3 "$(IA_KIT_SCRIPTS)/dupla_ia.py" --raiz "$(IA_KIT_RAIZ)" instalar-plugin --plugin understand

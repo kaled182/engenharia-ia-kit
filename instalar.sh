@@ -5,6 +5,7 @@
 #   ./instalar.sh <destino> --stack fastapi-vue|django-vue|rails|generico
 #                 [--projeto NOME] [--branch main] [--responsavel NOME]
 #                 [--init] [--dry-run] [--forcar] [--sem-hooks] [--com-plugin-codex]
+#                 [--com-plugin-understand]
 #   ./instalar.sh <destino> --desinstalar [--dry-run]
 #   curl -fsSL https://raw.githubusercontent.com/kaled182/engenharia-ia-kit/main/instalar.sh \
 #     | bash -s -- <destino> --stack fastapi-vue
@@ -20,12 +21,12 @@ PROTEGIDOS="CLAUDE.md AGENTS.md .ia-kit.conf"
 SETTINGS=".claude/settings.json"
 
 DESTINO="" STACK="" PROJETO="" BRANCH="main" RESPONSAVEL=""
-DRY=0 FORCAR=0 DESINSTALAR=0 INIT=0 SEM_HOOKS=0 COM_PLUGIN_CODEX=0
+DRY=0 FORCAR=0 DESINSTALAR=0 INIT=0 SEM_HOOKS=0 COM_PLUGIN_CODEX=0 COM_PLUGIN_UNDERSTAND=0
 KIT="" TMP_KIT="" STAGE="" BACKUP_DIR=""
 N_CRIADOS=0 N_ALTERADOS=0 LADO_A_LADO=()
 
 uso() {
-  sed -n '2,13p' "${BASH_SOURCE[0]:-/dev/null}" 2>/dev/null | sed 's/^# \{0,1\}//' || true
+  sed -n '2,14p' "${BASH_SOURCE[0]:-/dev/null}" 2>/dev/null | sed 's/^# \{0,1\}//' || true
   echo "Stacks: $STACKS"
 }
 erro() { echo "✗ $*" >&2; exit 2; }
@@ -53,6 +54,7 @@ ler_args() {
       --init) INIT=1; shift ;;
       --sem-hooks) SEM_HOOKS=1; shift ;;
       --com-plugin-codex) COM_PLUGIN_CODEX=1; shift ;;
+      --com-plugin-understand) COM_PLUGIN_UNDERSTAND=1; shift ;;
       -h|--help) uso; exit 0 ;;
       -*) erro "opção desconhecida: $1" ;;
       *) [ -z "$DESTINO" ] || erro "destino repetido: $1"; DESTINO="$1"; shift ;;
@@ -122,7 +124,7 @@ indice_rules() {
 montar() {
   STAGE="$(mktemp -d)"
   mkdir -p "$STAGE/.claude" "$STAGE/scripts/ia-kit" "$STAGE/docs/ia-kit"
-  cp "$KIT/nucleo/docs/claude-codex.md" "$STAGE/docs/ia-kit/"
+  cp "$KIT/nucleo/docs/claude-codex.md" "$KIT/nucleo/docs/understand-anything.md" "$STAGE/docs/ia-kit/"
   cp "$KIT/nucleo/AGENTS.md.tmpl" "$STAGE/AGENTS.md"
   cp "$KIT/nucleo/CLAUDE.md.tmpl" "$STAGE/CLAUDE.md"
   cp -R "$KIT/nucleo/claude/." "$STAGE/.claude/"
@@ -233,6 +235,9 @@ aplicar_gitignore() {
     printf '# Kit de Engenharia IA\n.ia-kit-backup/\n.ia-kit-desinstalado-*/\n' >> "$tmp"
   fi
   grep -qxF '.claude/ia-kit-gatilhos.log' "$tmp" || printf '.claude/ia-kit-gatilhos.log\n' >> "$tmp"
+  # Grafo do Understand-Anything: local, grande e regenerável.
+  grep -qxF '.ua/' "$tmp" || printf '.ua/\n' >> "$tmp"
+  grep -qxF '.understand-anything/' "$tmp" || printf '.understand-anything/\n' >> "$tmp"
   if grep -Eq '^/?\.claude/\*\*?$' "$tmp"; then
     local l
     for l in '!.claude/rules/' '!.claude/rules/**' '!.claude/skills/' '!.claude/skills/**' \
@@ -279,6 +284,22 @@ aplicar_plugin_codex() {
   fi
 }
 
+aplicar_plugin_understand() {
+  [ "$COM_PLUGIN_UNDERSTAND" = 1 ] || return 0
+  if [ "$DRY" = 1 ]; then
+    acao "instalar plugin Understand-Anything fixado no projeto (sem rodar /understand)"
+    return 0
+  fi
+  if ! command -v python3 >/dev/null 2>&1; then
+    echo "  ⚠️  Kit gravado; plugin pendente: instale python3 e rode make instalar-plugin-understand." >&2
+    return 1
+  fi
+  if ! python3 "$KIT/nucleo/scripts/dupla_ia.py" --raiz "$DESTINO" instalar-plugin --plugin understand; then
+    echo "  ⚠️  Kit gravado; plugin pendente. Corrija o aviso e rode make instalar-plugin-understand." >&2
+    return 1
+  fi
+}
+
 instalar() {
   localizar_kit
   preparar_destino
@@ -289,8 +310,10 @@ instalar() {
   aplicar_settings
   aplicar_makefile
   aplicar_gitignore
-  aplicar_plugin_codex
-  if [ $((N_CRIADOS + N_ALTERADOS)) = 0 ]; then info "Nada a fazer: o kit já está instalado e igual."; return; fi
+  local rc_plugin=0
+  aplicar_plugin_codex || rc_plugin=1
+  aplicar_plugin_understand || rc_plugin=1
+  if [ $((N_CRIADOS + N_ALTERADOS)) = 0 ]; then info "Nada a fazer: o kit já está instalado e igual."; return "$rc_plugin"; fi
   info "Resumo: $N_CRIADOS criados, $N_ALTERADOS alterados.${BACKUP_DIR:+ Backup e manifesto: ${BACKUP_DIR#"$DESTINO"/}}"
   if [ "${#LADO_A_LADO[@]}" -gt 0 ]; then
     info ""
@@ -308,10 +331,13 @@ instalar() {
     fi
     info "Dupla padrão: Claude constrói; Codex/GPT revisa. Confira os logins com 'make ia-status'."
     info "Plugin opcional: 'make instalar-plugin-codex'. Guia: docs/ia-kit/claude-codex.md."
+    info "Grafo do código (opcional): 'make instalar-plugin-understand'. Guia: docs/ia-kit/understand-anything.md."
     info "Próximo passo: ajuste .ia-kit.conf e rode 'make check-commit'."
   else
     info "(--dry-run: nada foi alterado)"
   fi
+  # Plugin pendente não desfaz o kit, mas a saída fica diferente de zero (depois do resumo).
+  return "$rc_plugin"
 }
 
 tirar_hooks() { # tipo pasta_do_backup: o usuário mudou o settings.json; tira só o que é do kit

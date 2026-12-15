@@ -15,6 +15,26 @@ PLUGIN_REF = "db52e28f4d9ded852ab3942cea316258ae4ef346"
 PLUGIN_REPO = "openai/codex-plugin-cc"
 PLUGIN = "codex@openai-codex"
 PLUGIN_VERSION = "1.0.6"
+# Plugins opcionais, fixados por commit. Trocar de versão: release com ≥ 2 semanas,
+# ler hooks e scripts do plugin nesse commit e atualizar ref, versão e testes juntos.
+PLUGINS = {
+    "codex": {
+        "marketplace": "openai-codex", "repo": PLUGIN_REPO, "ref": PLUGIN_REF,
+        "id": PLUGIN, "versao": PLUGIN_VERSION, "alvo": "make instalar-plugin-codex",
+        "depois": "Dentro do Claude, execute /reload-plugins e /codex:setup.",
+        "rodape": "O kit não alterou logins nem ativou o review gate de Stop.",
+        "conferir": "Confira /plugin e /codex:setup.",
+    },
+    "understand": {
+        "marketplace": "understand-anything", "repo": "KnowifyLab/Understand-Anything",
+        "ref": "b861852dda79273bd9d2e01c3160d42e2df510d2",
+        "id": "understand-anything@understand-anything", "versao": "2.9.8",
+        "alvo": "make instalar-plugin-understand",
+        "depois": "Dentro do Claude, execute /reload-plugins. O /understand exige Node.js 22+ e pnpm 10+.",
+        "rodape": "O kit não rodou /understand nem ligou o autoUpdate. Guia: docs/ia-kit/understand-anything.md.",
+        "conferir": "Confira /plugin.",
+    },
+}
 ROTULOS = {
     "autenticado": "autenticado",
     "nao_autenticado": "não autenticado",
@@ -205,10 +225,11 @@ def listar_cli(cli: str, raiz: Path, args: list[str]) -> list:
     return dados
 
 
-def instalar_plugin(raiz: Path) -> int:
+def instalar_plugin(raiz: Path, nome: str = "codex") -> int:
+    spec = PLUGINS[nome]
     cli = shutil.which("claude")
     if not cli:
-        print("Claude Code não encontrado. Instale o CLI; depois rode make instalar-plugin-codex.", file=sys.stderr)
+        print(f"Claude Code não encontrado. Instale o CLI; depois rode {spec['alvo']}.", file=sys.stderr)
         return 1
     try:
         topo = Path(git(raiz, "rev-parse", "--show-toplevel")).resolve()
@@ -219,21 +240,21 @@ def instalar_plugin(raiz: Path) -> int:
         mercados = dados.get("extraKnownMarketplaces", {})
         if not isinstance(mercados, dict):
             raise ValueError("extraKnownMarketplaces inválido; confira a configuração existente.")
-        atual = mercados.get("openai-codex")
-        fonte = {"source": "github", "repo": PLUGIN_REPO, "ref": PLUGIN_REF}
+        atual = mercados.get(spec["marketplace"])
+        fonte = {"source": "github", "repo": spec["repo"], "ref": spec["ref"]}
         if atual is not None and (not isinstance(atual, dict) or atual.get("source") != fonte):
-            raise ValueError("Marketplace openai-codex já usa outra origem ou versão; concilie antes de instalar.")
+            raise ValueError(f"Marketplace {spec['marketplace']} já usa outra origem ou versão; concilie antes de instalar.")
         comandos = []
         if atual is None:
             comandos.append(["plugin", "marketplace", "add",
-                             PLUGIN_REPO + "#" + PLUGIN_REF, "--scope", "project"])
-        comandos.append(["plugin", "install", PLUGIN, "--scope", "project"])
+                             spec["repo"] + "#" + spec["ref"], "--scope", "project"])
+        comandos.append(["plugin", "install", spec["id"], "--scope", "project"])
         for args in comandos:
             if args[:2] == ["plugin", "install"]:
                 fontes = listar_cli(cli, topo, ["plugin", "marketplace", "list"])
-                if not any(isinstance(f, dict) and f.get("name") == "openai-codex"
-                           and f.get("source") == "github" and f.get("repo") == PLUGIN_REPO
-                           and f.get("ref") == PLUGIN_REF for f in fontes):
+                if not any(isinstance(f, dict) and f.get("name") == spec["marketplace"]
+                           and f.get("source") == "github" and f.get("repo") == spec["repo"]
+                           and f.get("ref") == spec["ref"] for f in fontes):
                     raise ValueError("Marketplace efetivo não confirmou a origem e o commit fixado; concilie a configuração.")
             p = subprocess.run(
                 [cli, *args], cwd=topo, stdin=subprocess.DEVNULL, capture_output=True, text=True,
@@ -242,18 +263,18 @@ def instalar_plugin(raiz: Path) -> int:
             if p.returncode:
                 raise ValueError(f"Instalação pelo Claude falhou (código {p.returncode}); confira o CLI e a conexão.")
         instalados = listar_cli(cli, topo, ["plugin", "list"])
-        if not any(isinstance(p, dict) and p.get("id") == PLUGIN and p.get("scope") == "project"
-                   and p.get("enabled") is True and p.get("version") == PLUGIN_VERSION
+        if not any(isinstance(p, dict) and p.get("id") == spec["id"] and p.get("scope") == "project"
+                   and p.get("enabled") is True and p.get("version") == spec["versao"]
                    and not p.get("errors") and isinstance(p.get("projectPath"), str)
                    and Path(p["projectPath"]).resolve() == topo for p in instalados):
-            raise ValueError("A instalação não confirmou o plugin 1.0.6 ativo neste projeto. Confira /plugin e /codex:setup.")
+            raise ValueError(f"A instalação não confirmou o plugin {spec['versao']} ativo neste projeto. {spec['conferir']}")
     except (OSError, ValueError, subprocess.TimeoutExpired) as e:
         # Não repassar stdout/stderr do CLI: podem incluir dados da conta.
         mensagem = str(e) if isinstance(e, ValueError) else "Não foi possível concluir a instalação pelo Claude."
         print(f"Plugin pendente: {mensagem}", file=sys.stderr)
         return 1
-    print("Plugin 1.0.6 confirmado no projeto. Dentro do Claude, execute /reload-plugins e /codex:setup.")
-    print("O kit não alterou logins nem ativou o review gate de Stop.")
+    print(f"Plugin {spec['versao']} confirmado no projeto. {spec['depois']}")
+    print(spec["rodape"])
     return 0
 
 
@@ -267,7 +288,8 @@ def main(argv: list[str] | None = None) -> int:
     modo.add_argument("--hook", action="store_true")
     review = sub.add_parser("revisar", help="Revisar commits e alterações locais em leitura.")
     review.add_argument("--base")
-    sub.add_parser("instalar-plugin", help="Instalação opcional no escopo do projeto.")
+    plug = sub.add_parser("instalar-plugin", help="Instalação opcional no escopo do projeto.")
+    plug.add_argument("--plugin", choices=sorted(PLUGINS), default="codex")
     args = parser.parse_args(argv)
     raiz = args.raiz.resolve()
     if not raiz.is_dir():
@@ -277,7 +299,7 @@ def main(argv: list[str] | None = None) -> int:
         return mostrar_status(raiz, args.json, args.hook)
     if args.acao == "revisar":
         return revisar(raiz, args.base)
-    return instalar_plugin(raiz)
+    return instalar_plugin(raiz, args.plugin)
 
 
 if __name__ == "__main__":

@@ -76,6 +76,23 @@ class TestPluginInstalador(unittest.TestCase):
         self.assertTrue((destino / ".ia-kit-backup").is_dir())
         self.assertIn("plugin pendente", r.stdout + r.stderr)
         self.assertTrue(self.sinal.exists())
+        # O set -e não corta mais o resumo quando o plugin falha.
+        self.assertIn("Resumo:", r.stdout)
+
+    def test_understand_dry_run_e_falha_sem_desfazer_kit(self):
+        destino = self.raiz / "understand"
+        r = self.instalar(destino, "--init", "--com-plugin-understand", "--dry-run")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("Understand-Anything", r.stdout)
+        self.assertFalse(destino.exists())
+        self.assertFalse(self.sinal.exists())
+        r = self.instalar(destino, "--init", "--com-plugin-understand")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("make instalar-plugin-understand", r.stdout + r.stderr)
+        self.assertTrue((destino / "docs/ia-kit/understand-anything.md").is_file())
+        gi = (destino / ".gitignore").read_text(encoding="utf-8").splitlines()
+        self.assertIn(".ua/", gi)
+        self.assertIn(".understand-anything/", gi)
 
     def test_sucesso_plugin_externo_sobrevive_desinstalacao_do_kit(self):
         claude = self.bin / "claude"

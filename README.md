@@ -11,6 +11,7 @@ GPT e outros). O kit instala, num repositório seu:
 - um hook que lembra a skill certa (`GATILHO:`) quando a IA edita um arquivo da área;
 - a dupla padrão **Claude constrói; Codex/GPT revisa**, com diagnóstico dos logins;
 - integração opcional com o plugin oficial `openai/codex-plugin-cc`, fixada por commit;
+- integração opcional com o plugin `Understand-Anything` (grafo do código), fixada por commit;
 - os alvos `make check-commit`, `make test-changed`, `make auditoria-seguranca` e
   `make uso-skills`, com scripts sem dependências externas.
 
@@ -58,6 +59,7 @@ pasta temporária. Troque a origem com `IA_KIT_REPO=<url>` e a versão com `IA_K
 | `--forcar` | substitui `CLAUDE.md`, `AGENTS.md` e `.ia-kit.conf` existentes (com backup) |
 | `--sem-hooks` | não registra os gatilhos nem o diagnóstico da dupla ao iniciar a sessão |
 | `--com-plugin-codex` | instala o plugin oficial fixado no escopo do projeto; exige Claude Code já instalado |
+| `--com-plugin-understand` | instala o Understand-Anything fixado no escopo do projeto; exige Claude Code já instalado |
 | `--desinstalar` | desfaz a instalação a partir dos backups |
 
 ## Claude constrói; Codex/GPT revisa
@@ -87,6 +89,20 @@ Guia: [Claude + Codex](nucleo/docs/claude-codex.md), instalado em
 `docs/ia-kit/claude-codex.md`. A integração usa o plugin original, sem copiá-lo para o kit.
 A instalação externa do plugin é independente da desinstalação do kit.
 
+## Grafo do código (Understand-Anything, opcional)
+
+O plugin [Understand-Anything](https://github.com/KnowifyLab/Understand-Anything) monta um grafo
+do projeto para explorar num painel e fazer perguntas. Use para entrar num projeto novo ou
+explicar um fluxo de negócio.
+
+```bash
+make instalar-plugin-understand   # só neste projeto; depois /reload-plugins e /understand
+```
+
+A primeira análise gasta muitos tokens: comece por uma pasta. Deixe o `autoUpdate` desligado.
+O kit ignora `.ua/` no Git. Guia: [Understand-Anything](nucleo/docs/understand-anything.md),
+instalado em `docs/ia-kit/understand-anything.md`.
+
 ## Stacks
 
 | Stack | Lint | Testes | Espelho da Camada 1 | Frontend |
@@ -115,7 +131,7 @@ verificação de tipos com uma linha de aviso.
    | `nucleo/scripts/` | `scripts/ia-kit/` |
    | `nucleo/makefile/ia-kit.mk` | `ia-kit.mk` |
    | `stacks/<s>/ia-kit.conf` | `.ia-kit.conf` |
-   | `nucleo/docs/claude-codex.md` | `docs/ia-kit/claude-codex.md` |
+   | `nucleo/docs/claude-codex.md`, `nucleo/docs/understand-anything.md` | `docs/ia-kit/` |
    | `VERSION` | `.ia-kit-versao` |
 
 4. **Antes de mudar um arquivo existente, copia-o** para
@@ -247,6 +263,13 @@ npx skills add mattpocock/skills -a claude-code
   `git checkout <sha>` de uma versão lida por você e copie a pasta da skill para
   `.claude/skills/`. Leia o diff antes de cada atualização.
 - As regras do seu projeto (`AGENTS.md`, rules, tokens) vencem sempre a skill de terceiros.
+
+## Novidades da 0.4.0
+
+- Plugin opcional Understand-Anything 2.9.8 fixado por commit: `make instalar-plugin-understand`
+  ou `--com-plugin-understand`. Guia instalado em `docs/ia-kit/understand-anything.md`.
+- Plugin pendente não corta mais o resumo do instalador; a saída continua diferente de zero.
+- Detalhe completo: `CHANGELOG.md`.
 
 ## Novidades da 0.3.0
 

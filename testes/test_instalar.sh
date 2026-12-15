@@ -53,7 +53,7 @@ testar_novo() { # stack
            .claude/skills/tdd-e-engenharia/SKILL.md \
            .claude/hooks/ia-kit/gatilho_skills.py .claude/hooks/ia-kit/gatilhos.json .claude/settings.json \
            scripts/ia-kit/auditoria_seguranca.py scripts/ia-kit/buscar_segredos.py scripts/ia-kit/uso_skills.py \
-           scripts/ia-kit/dupla_ia.py docs/ia-kit/claude-codex.md; do
+           scripts/ia-kit/dupla_ia.py docs/ia-kit/claude-codex.md docs/ia-kit/understand-anything.md; do
     checar "[$s] falta $f" test -f "$d/$f"
   done
   checar "[$s] checar_commit.sh não é executável" test -x "$d/scripts/ia-kit/checar_commit.sh"
