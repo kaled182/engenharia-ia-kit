@@ -24,3 +24,10 @@ licenciado sob Apache-2.0. O plugin não é incorporado nem redistribuído pelo 
 opcional baixa o original no escopo do projeto, fixado no commit
 `db52e28f4d9ded852ab3942cea316258ae4ef346` (manifesto 1.0.6).
 Os scripts de diagnóstico e encaminhamento do kit são próprios.
+
+## Understand-Anything
+
+O kit integra o plugin [KnowifyLab/Understand-Anything](https://github.com/KnowifyLab/Understand-Anything),
+licenciado sob MIT. O plugin não é incorporado nem redistribuído pelo kit: a instalação opcional
+baixa o original no escopo do projeto, fixado no commit
+`b861852dda79273bd9d2e01c3160d42e2df510d2` (manifesto 2.9.8).

@@ -296,5 +296,64 @@ class TestInstalacao(unittest.TestCase):
         self.assertIn("concilie", texto)
 
 
+class TestInstalacaoUnderstand(unittest.TestCase):
+    """O mesmo instalador verificado serve ao Understand-Anything, com a própria fixação."""
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.raiz = Path(self.temp.name)
+        self.spec = dupla.PLUGINS["understand"]
+        self.fontes = [{"name": "understand-anything", "source": "github",
+                        "repo": self.spec["repo"], "ref": self.spec["ref"]}]
+        self.plugin = {"id": "understand-anything@understand-anything", "version": "2.9.8",
+                       "scope": "project", "enabled": True, "projectPath": str(self.raiz)}
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def executar(self, plugins=None, fontes=None):
+        out = io.StringIO()
+        with patch.object(dupla.shutil, "which", return_value="/fake/claude"), patch.object(
+            dupla, "git", return_value=str(self.raiz),
+        ), patch.object(dupla, "listar_cli", side_effect=[
+            self.fontes if fontes is None else fontes,
+            [self.plugin] if plugins is None else plugins,
+        ]), patch.object(dupla.subprocess, "run",
+                        return_value=subprocess.CompletedProcess([], 0)) as run, contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+            rc = dupla.instalar_plugin(self.raiz, "understand")
+        return rc, run.call_args_list, out.getvalue()
+
+    def test_fixacao_e_commit_completo_da_release(self):
+        self.assertEqual(self.spec["repo"], "KnowifyLab/Understand-Anything")
+        self.assertRegex(self.spec["ref"], r"^[0-9a-f]{40}$")
+        self.assertEqual(self.spec["versao"], "2.9.8")
+
+    def test_instala_no_projeto_com_commit_fixado(self):
+        rc, chamadas, texto = self.executar()
+        self.assertEqual(rc, 0, texto)
+        self.assertEqual(chamadas[0].args[0][1:4], ["plugin", "marketplace", "add"])
+        self.assertEqual(chamadas[0].args[0][4], "KnowifyLab/Understand-Anything#" + self.spec["ref"])
+        self.assertEqual(chamadas[1].args[0][1:4],
+                         ["plugin", "install", "understand-anything@understand-anything"])
+        for chamada in chamadas:
+            self.assertEqual(chamada.args[0][-2:], ["--scope", "project"])
+        self.assertIn("2.9.8 confirmado no projeto", texto)
+        self.assertIn("autoUpdate", texto)
+
+    def test_versao_diferente_nao_vira_sucesso(self):
+        rc, _, texto = self.executar(plugins=[{**self.plugin, "version": "2.10.1"}])
+        self.assertNotEqual(rc, 0)
+        self.assertIn("2.9.8", texto)
+        self.assertNotIn("confirmado no projeto", texto)
+
+    def test_cli_aceita_escolha_do_plugin(self):
+        with patch.object(dupla, "instalar_plugin", return_value=0) as inst:
+            self.assertEqual(dupla.main(["--raiz", str(self.raiz), "instalar-plugin", "--plugin", "understand"]), 0)
+        inst.assert_called_once_with(self.raiz.resolve(), "understand")
+        with patch.object(dupla, "instalar_plugin", return_value=0) as inst:
+            dupla.main(["--raiz", str(self.raiz), "instalar-plugin"])
+        inst.assert_called_once_with(self.raiz.resolve(), "codex")
+
+
 if __name__ == "__main__":
     unittest.main()
