@@ -48,6 +48,12 @@ Se o Claude mostrar os comandos com prefixo (`/understand-anything:understand`),
 
 ## Custos e limites
 
+- **Medido (15/12, projeto FastAPI):** uma pasta de 21 arquivos e 6,3 mil linhas levou cerca de 15 min e custou
+  US$ 11,37. Uma pergunta ao `/understand-chat` custou US$ 0,80. Ao analisar uma pasta, o grafo fica em
+  `<pasta>/.ua/`.
+- **Python:** a 2.9.8 não resolve imports absolutos (`from app.x import y`). As ligações entre módulos ficam
+  incompletas. Para «quem chama o quê», use `grep`.
+
 - **A primeira análise gasta muitos tokens** em projeto grande. Comece por uma pasta. As
   análises seguintes só leem os arquivos alterados.
 - O código vai para o mesmo provedor de modelo que o Claude Code já usa. Nada sai para outro
